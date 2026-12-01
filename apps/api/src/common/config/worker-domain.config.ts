@@ -32,7 +32,10 @@ export function resolveWorkerDomainConfig(): WorkerDomainConfig {
   const apiToken = getOptional('CF_WORKER_DOMAIN_API_TOKEN');
   const zoneId = getOptional('CF_WORKER_DOMAIN_ZONE_ID');
   const workerName = getOptional('CF_WORKER_DOMAIN_WORKER_NAME');
-  const accountId = getOptional('CF_WORKER_DOMAIN_ACCOUNT_ID') || getOptional('R2_ACCOUNT_ID');
+  const accountId =
+    getOptional('CF_WORKER_DOMAIN_ACCOUNT_ID') ||
+    getOptional('STORAGE_ACCOUNT_ID') ||
+    getOptional('R2_ACCOUNT_ID');
   const hostSuffix = normalizeHostSuffix(
     getOptional('CF_WORKER_DOMAIN_SUFFIX') || getOptional('APP_DOMAIN'),
   );

@@ -5,15 +5,15 @@ import { NotificationStatus } from '../../../../common/enums/notification-status
 import { NotificationType } from '../../../../common/enums/notification-type.enum';
 import { TenantMembersService } from '../../tenant-members/tenant-members.service';
 import { Notification } from '../entities/notification.entity';
+import { EmailService } from './email.service';
 import { SSENotificationService } from './sse-notification.service';
-import { ZeptomailEmailService } from './zeptomail-email.service';
 
 @Injectable()
 export class NotificationDeliveryService {
   private readonly logger = new Logger(NotificationDeliveryService.name);
 
   constructor(
-    private emailService: ZeptomailEmailService,
+    private emailService: EmailService,
     private sseNotificationService: SSENotificationService,
     private tenantMembersService: TenantMembersService,
   ) {}

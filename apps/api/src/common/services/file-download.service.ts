@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 
 import { FileUploadLocation } from '../enums/file-upload-location.enum';
 import type { FileUrlResponse } from '../interfaces/file-url-response.interface';
-import { CloudflareR2Service } from './cloudflare-r2.service';
+import { ObjectStorageService } from './object-storage.service';
 
 @Injectable()
 export class FileDownloadService {
@@ -10,7 +10,7 @@ export class FileDownloadService {
   private readonly defaultExpiresIn = 3600;
   private readonly publicUrl: string | null;
 
-  constructor(private readonly r2Service: CloudflareR2Service) {
+  constructor(private readonly r2Service: ObjectStorageService) {
     const { R2 } = require('../config/env.config').ENVIRONMENT;
     const customDomain = R2.CUSTOM_DOMAIN?.trim();
     const publicId = R2.PUBLIC_ID?.trim();

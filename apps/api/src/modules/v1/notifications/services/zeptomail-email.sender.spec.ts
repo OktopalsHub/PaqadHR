@@ -1,9 +1,9 @@
+import { toUserFacingEmailError } from './email-errors.util';
 import {
   buildZeptomailPayload,
   formatZeptomailError,
   formatZeptomailSdkError,
-  toUserFacingEmailError,
-} from './zeptomail-email.service';
+} from './zeptomail-email.sender';
 
 describe('zeptomail helpers', () => {
   it('sends htmlbody and textbody when both are present', () => {

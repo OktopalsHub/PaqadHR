@@ -5,7 +5,7 @@ import { BadRequestException, Injectable, Logger, UnauthorizedException } from '
 import { FileUploadLocation } from '../enums/file-upload-location.enum';
 import type { GenerateUploadUrlRequest } from '../interfaces/generate-upload-url-request.interface';
 import type { GenerateUploadUrlResponse } from '../interfaces/generate-upload-url-response.interface';
-import { CloudflareR2Service } from './cloudflare-r2.service';
+import { ObjectStorageService } from './object-storage.service';
 
 const PUBLIC_UPLOAD_LOCATIONS = new Set<FileUploadLocation>([
   FileUploadLocation.LOGO,
@@ -76,7 +76,7 @@ export class FileUploadService {
   private readonly defaultExpiresIn = 3600;
   private readonly publicUrl: string | null;
 
-  constructor(private readonly r2Service: CloudflareR2Service) {
+  constructor(private readonly r2Service: ObjectStorageService) {
     const { R2 } = require('../config/env.config').ENVIRONMENT;
     const customDomain = R2.CUSTOM_DOMAIN?.trim();
     const publicId = R2.PUBLIC_ID?.trim();

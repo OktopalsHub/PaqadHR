@@ -11,7 +11,7 @@ import { ProductAnalyticsService } from '../../../../common/observability/produc
 import { RateLimitService } from '../../../../common/services/rate-limit.service';
 import { formatInviteeDisplayName } from '../../../../common/utils/member-display.util';
 import { ActivitiesService } from '../../activities/services/activities.service';
-import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
+import { EmailService } from '../../notifications/services/email.service';
 import { TenantMembersService } from '../../tenant-members/tenant-members.service';
 import { TenantsService } from '../../tenants/tenants.service';
 import { UsersService } from '../../users/users.service';
@@ -32,7 +32,7 @@ export class InvitationManagementService {
     private readonly usersService: UsersService,
     private readonly rateLimitService: RateLimitService,
     private readonly tenantMembersService: TenantMembersService,
-    private readonly zeptomailEmailService: ZeptomailEmailService,
+    private readonly emailService: EmailService,
     private readonly activitiesService: ActivitiesService,
     private readonly productAnalytics: ProductAnalyticsService,
   ) {}
@@ -222,16 +222,12 @@ export class InvitationManagementService {
 
     const firstName = invitation.firstName?.trim() || invitation.email.split('@')[0] || 'there';
 
-    const result = await this.zeptomailEmailService.sendTemplateEmail(
-      invitation.email,
-      'invitation',
-      {
-        tenantName: tenant?.name ?? 'your workspace',
-        inviterName,
-        inviteLink,
-        firstName,
-      },
-    );
+    const result = await this.emailService.sendTemplateEmail(invitation.email, 'invitation', {
+      tenantName: tenant?.name ?? 'your workspace',
+      inviterName,
+      inviteLink,
+      firstName,
+    });
 
     if (!result.success) {
       const emailError = result.error ?? 'unknown error';

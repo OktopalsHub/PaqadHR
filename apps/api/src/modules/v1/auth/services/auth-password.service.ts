@@ -16,7 +16,7 @@ import {
 } from 'src/common/utils';
 import { Repository } from 'typeorm';
 
-import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
+import { EmailService } from '../../notifications/services/email.service';
 import { UserRepository } from '../../users/repositories/users.repository';
 import type { OtpPurpose } from '../dto/otp.dto';
 import { Account } from '../entities/account.entity';
@@ -39,7 +39,7 @@ export class AuthPasswordService {
     private readonly sessionRepository: Repository<Session>,
     private readonly jwtService: JwtService,
     private readonly rateLimitService: RateLimitService,
-    private readonly zeptomailEmailService: ZeptomailEmailService,
+    private readonly emailService: EmailService,
   ) {}
 
   private otpPurposeLabel(purpose: OtpPurpose): string {
@@ -183,7 +183,7 @@ export class AuthPasswordService {
     label: string,
   ): Promise<boolean> {
     try {
-      const result = await this.zeptomailEmailService.sendTemplateEmail(to, templateKey, variables);
+      const result = await this.emailService.sendTemplateEmail(to, templateKey, variables);
       if (!result?.success) {
         this.logger.error(`Failed to send ${label}: ${result?.error ?? 'unknown error'}`);
         return false;

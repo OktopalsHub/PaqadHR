@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { FileUrlService } from 'src/common/services/file-url.service';
 import { Repository } from 'typeorm';
 
-import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
+import { EmailService } from '../../notifications/services/email.service';
 import { Tenant } from '../../tenants/entities/tenant.entity';
 import { Candidate } from '../entities/candidate.entity';
 import type { Interview } from '../entities/interview.entity';
@@ -20,7 +20,7 @@ export class RecruitmentInterviewNotifier {
   private readonly logger = new Logger(RecruitmentInterviewNotifier.name);
 
   constructor(
-    private readonly email: ZeptomailEmailService,
+    private readonly email: EmailService,
     private readonly fileUrls: FileUrlService,
     @InjectRepository(Candidate) private readonly candidates: Repository<Candidate>,
     @InjectRepository(JobOpening) private readonly jobs: Repository<JobOpening>,

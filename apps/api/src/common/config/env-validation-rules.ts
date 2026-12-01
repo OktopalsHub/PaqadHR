@@ -1,5 +1,6 @@
 import { getBridgePayrollCapabilities } from './bridge-payroll-capabilities.config';
 import { parseDurationToMs } from './parse-duration.util';
+import { missingStorageSettings, readStorageConfig } from './storage.config';
 import { resolveTrustedOrigins } from './trusted-origins';
 
 export const CRITICAL = [
@@ -7,10 +8,6 @@ export const CRITICAL = [
   'ACCESS_SECRET',
   'REFRESH_SECRET',
   'ENCRYPTION_KEY',
-  'R2_ACCOUNT_ID',
-  'R2_ACCESS_KEY_ID',
-  'R2_SECRET_ACCESS_KEY',
-  'R2_BUCKET_NAME',
 ] as const;
 
 export function resolveNgPayrollProvider(): string {
@@ -53,6 +50,9 @@ export function collectCriticalErrors(): string[] {
     if (!process.env[key]?.trim()) {
       errors.push(`${key} is not set`);
     }
+  }
+  for (const key of missingStorageSettings()) {
+    errors.push(`${key} is not set`);
   }
   return errors;
 }
@@ -114,10 +114,8 @@ export function collectConfigErrors(): string[] {
       );
     }
   }
-  const publicId = process.env.R2_PUBLIC_ID?.trim();
-  const customDomain = process.env.R2_CUSTOM_DOMAIN?.trim();
-  if (!publicId && !customDomain) {
-    errors.push('Set R2_PUBLIC_ID or R2_CUSTOM_DOMAIN for public file URLs');
+  if (!readStorageConfig().publicBaseUrl) {
+    errors.push('Set STORAGE_PUBLIC_BASE_URL for public file URLs');
   }
   const encryptionKey = process.env.ENCRYPTION_KEY?.trim();
   if (encryptionKey && encryptionKey.length < 32) {

@@ -10,7 +10,9 @@ import { NotificationController } from './controllers/notification.controller';
 import { NotificationPreference } from './entities/notification-preference.entity';
 import { Notification } from './entities/notification.entity';
 import { NotificationEventListener } from './listeners/notification-event.listener';
+import { EmailSender } from './services/email-sender';
 import { EmailTemplateService } from './services/email-template.service';
+import { EmailService } from './services/email.service';
 import { EngagementNotificationsService } from './services/engagement-notifications.service';
 import { LeaveNotificationsService } from './services/leave-notifications.service';
 import { MemberNotificationsService } from './services/member-notifications.service';
@@ -22,7 +24,7 @@ import { PayrollNotificationsService } from './services/payroll-notifications.se
 import { SSENotificationService } from './services/sse-notification.service';
 import { SystemNotificationsService } from './services/system-notifications.service';
 import { TenantNameService } from './services/tenant-name.service';
-import { ZeptomailEmailService } from './services/zeptomail-email.service';
+import { ZeptomailEmailSender } from './services/zeptomail-email.sender';
 
 @Module({
   imports: [
@@ -36,7 +38,8 @@ import { ZeptomailEmailService } from './services/zeptomail-email.service';
     NotificationService,
     NotificationDeliveryService,
     NotificationPreferenceService,
-    ZeptomailEmailService,
+    { provide: EmailSender, useClass: ZeptomailEmailSender },
+    EmailService,
     SSENotificationService,
     NotificationHelperService,
     MemberNotificationsService,
@@ -53,7 +56,7 @@ import { ZeptomailEmailService } from './services/zeptomail-email.service';
     NotificationService,
     NotificationDeliveryService,
     NotificationPreferenceService,
-    ZeptomailEmailService,
+    EmailService,
     SSENotificationService,
     NotificationHelperService,
     MemberNotificationsService,

@@ -10,8 +10,8 @@ import { DataSource } from 'typeorm';
 
 import { ActivitiesService } from '../../activities/services/activities.service';
 import { EmailTemplateService } from '../../notifications/services/email-template.service';
+import { EmailService } from '../../notifications/services/email.service';
 import { NotificationHelperService } from '../../notifications/services/notification-helper.service';
-import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
 import { RedemptionStatus, RewardRedemption } from '../entities/reward-redemption.entity';
 import { ClaimBillingService } from './claim-billing.service';
 import {
@@ -33,7 +33,7 @@ export class ClaimFulfillmentService {
     private readonly tremendousApi: TremendousApiService,
     private readonly activitiesService: ActivitiesService,
     private readonly emailTemplateService: EmailTemplateService,
-    private readonly emailService: ZeptomailEmailService,
+    private readonly emailService: EmailService,
     private readonly notificationHelper: NotificationHelperService,
     private readonly productAnalytics: ProductAnalyticsService,
     private readonly billingService: ClaimBillingService,

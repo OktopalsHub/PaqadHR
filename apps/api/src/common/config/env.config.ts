@@ -58,14 +58,6 @@ export interface IEnvironment {
     CLIENT_SECRET: string;
     SIGNING_SECRET: string;
   };
-  R2: {
-    ACCOUNT_ID: string;
-    PUBLIC_ID?: string;
-    CUSTOM_DOMAIN?: string;
-    ACCESS_KEY_ID: string;
-    SECRET_ACCESS_KEY: string;
-    BUCKET_NAME: string;
-  };
   ENCRYPTION: {
     KEY: string;
   };
@@ -99,14 +91,6 @@ export const ENVIRONMENT: IEnvironment = {
     CLIENT_SECRET: env.getOptional('SLACK_CLIENT_SECRET', ''),
     SIGNING_SECRET:
       env.getOptional('SLACK_SIGNING_SECRET') || env.getOptional('SLACK_WEBHOOK_SECRET', ''),
-  },
-  R2: {
-    ACCOUNT_ID: env.getRequired('R2_ACCOUNT_ID'),
-    PUBLIC_ID: env.getOptional('R2_PUBLIC_ID'),
-    CUSTOM_DOMAIN: env.getOptional('R2_CUSTOM_DOMAIN'),
-    ACCESS_KEY_ID: env.getRequired('R2_ACCESS_KEY_ID'),
-    SECRET_ACCESS_KEY: env.getRequired('R2_SECRET_ACCESS_KEY'),
-    BUCKET_NAME: env.getRequired('R2_BUCKET_NAME'),
   },
   ENCRYPTION: {
     KEY: env.getRequired('ENCRYPTION_KEY'),

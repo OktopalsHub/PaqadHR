@@ -9,7 +9,7 @@ import { DEFAULT_WALLET_CURRENCY_FALLBACK } from 'src/common/utils/rewards-defau
 import { tenantFrontendUrl } from 'src/common/utils/tenant-frontend-url.util';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 
-import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
+import { EmailService } from '../../notifications/services/email.service';
 import { escapeHtml } from '../../notifications/templates/brand';
 import { BILLING_AMOUNT_TOLERANCE } from '../../subscriptions/constants/billing.constants';
 import { TenantSubscription } from '../../subscriptions/entities/tenant-subscription.entity';
@@ -48,7 +48,7 @@ export class TenantWalletTopupService {
     private readonly factory: PaymentProviderFactoryService,
     private readonly bachsApi: BachsApiService,
     private readonly subscriptionsService: SubscriptionsService,
-    private readonly emailService: ZeptomailEmailService,
+    private readonly emailService: EmailService,
     private readonly savedCardCharge: SavedCardChargeService,
     private readonly tenantSettingsService: TenantSettingsService,
     @InjectRepository(Tenant)

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { CloudflareR2Service } from 'src/common/services/cloudflare-r2.service';
 import { EncryptionService } from 'src/common/services/encryption.service';
+import { ObjectStorageService } from 'src/common/services/object-storage.service';
 import { StringUtility } from 'src/common/utils';
 import { DataSource } from 'typeorm';
 
@@ -29,7 +29,7 @@ export class UsersService {
     private readonly userRepository: UserRepository,
     private readonly dataSource: DataSource,
     private readonly auditLogsService: AuditLogsService,
-    private readonly r2Service: CloudflareR2Service,
+    private readonly r2Service: ObjectStorageService,
     private readonly encryptionService: EncryptionService,
   ) {}
 

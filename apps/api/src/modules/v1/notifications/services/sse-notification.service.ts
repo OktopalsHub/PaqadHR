@@ -1,7 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { Client } from 'pg';
 import { type Observable, Subject } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
+import { DataSource } from 'typeorm';
 
+import { ENVIRONMENT } from '../../../../common/config/env.config';
 import type { SSENotificationData } from '../../../../common/interfaces/ssenotification-data.interface';
 
 interface SSEConnection {
@@ -10,13 +20,126 @@ interface SSEConnection {
   connectionId: string;
   lastPing: Date;
 }
+export const SSE_NOTIFY_CHANNEL = 'sse_notifications';
+/** Postgres caps a NOTIFY payload at 8000 bytes; stay safely below it. */
+const MAX_NOTIFY_BYTES = 7000;
+const RECONNECT_DELAYS_MS = [1000, 5000, 15000, 30000];
+
+/** Shrinks a notification until it fits in a NOTIFY payload; the full record stays in the database. */
+export function serializeForNotify(notification: SSENotificationData): string {
+  let payload = JSON.stringify(notification);
+  if (Buffer.byteLength(payload) <= MAX_NOTIFY_BYTES) return payload;
+  payload = JSON.stringify({ ...notification, metadata: undefined, actionData: undefined });
+  if (Buffer.byteLength(payload) <= MAX_NOTIFY_BYTES) return payload;
+  return JSON.stringify({
+    ...notification,
+    message: notification.message.slice(0, 500),
+    metadata: undefined,
+    actionData: undefined,
+  });
+}
+
+export function parseNotifyPayload(payload: string): SSENotificationData | null {
+  try {
+    const parsed = JSON.parse(payload) as SSENotificationData;
+    return { ...parsed, timestamp: new Date(parsed.timestamp) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fans notifications out to every API instance through Postgres LISTEN/NOTIFY, so a browser
+ * connected to instance B still receives an event raised on instance A. Without a database
+ * listener (tests, outage) it degrades to delivering to this instance only.
+ */
 @Injectable()
-export class SSENotificationService {
+export class SSENotificationService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(SSENotificationService.name);
   private readonly notificationSubject = new Subject<SSENotificationData>();
+  private listener: Client | null = null;
+  private listening = false;
+  private shuttingDown = false;
+  private reconnectAttempt = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private cleanupTimer: ReturnType<typeof setInterval> | null = null;
   private readonly connections = new Map<string, SSEConnection>();
   private readonly userConnections = new Map<string, Set<string>>();
-  constructor() {
-    setInterval(() => this.cleanupStaleConnections(), 5 * 60 * 1000);
+  constructor(@Optional() private readonly dataSource?: DataSource) {
+    this.cleanupTimer = setInterval(() => this.cleanupStaleConnections(), 5 * 60 * 1000);
+    this.cleanupTimer.unref?.();
+  }
+
+  async onModuleInit(): Promise<void> {
+    await this.connectListener();
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    this.shuttingDown = true;
+    if (this.cleanupTimer) clearInterval(this.cleanupTimer);
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.listening = false;
+    const listener = this.listener;
+    this.listener = null;
+    await listener?.end().catch(() => undefined);
+  }
+
+  private async connectListener(): Promise<void> {
+    const connectionString = ENVIRONMENT.DB.URL;
+    if (!connectionString || this.shuttingDown) return;
+    const client = new Client({ connectionString });
+    try {
+      client.on('notification', (message) => {
+        if (message.channel !== SSE_NOTIFY_CHANNEL || !message.payload) return;
+        const notification = parseNotifyPayload(message.payload);
+        if (notification) this.notificationSubject.next(notification);
+      });
+      client.on('error', (error) => this.handleListenerLoss(client, error));
+      client.on('end', () => this.handleListenerLoss(client));
+      await client.connect();
+      await client.query(`LISTEN ${SSE_NOTIFY_CHANNEL}`);
+      this.listener = client;
+      this.listening = true;
+      this.reconnectAttempt = 0;
+    } catch (error) {
+      await client.end().catch(() => undefined);
+      this.handleListenerLoss(client, error);
+    }
+  }
+
+  private handleListenerLoss(client: Client, error?: unknown): void {
+    if (this.listener && this.listener !== client) return;
+    this.listener = null;
+    this.listening = false;
+    if (this.shuttingDown || this.reconnectTimer) return;
+    if (error) {
+      this.logger.warn(
+        `SSE listener lost: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    const delay =
+      RECONNECT_DELAYS_MS[Math.min(this.reconnectAttempt++, RECONNECT_DELAYS_MS.length - 1)];
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      void this.connectListener();
+    }, delay);
+    this.reconnectTimer.unref?.();
+  }
+
+  /** Delivers to every instance via NOTIFY; falls back to this instance if that is not possible. */
+  private publish(notification: SSENotificationData): void {
+    if (!this.listening || !this.dataSource) {
+      this.notificationSubject.next(notification);
+      return;
+    }
+    this.dataSource
+      .query('SELECT pg_notify($1, $2)', [SSE_NOTIFY_CHANNEL, serializeForNotify(notification)])
+      .catch((error: unknown) => {
+        this.logger.warn(
+          `SSE publish failed, delivering locally: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        this.notificationSubject.next(notification);
+      });
   }
   registerConnection(connectionId: string, userId: string, tenantId?: string): void {
     const connection: SSEConnection = {
@@ -69,7 +192,7 @@ export class SSENotificationService {
       recipientId: userId,
       timestamp: new Date(),
     };
-    this.notificationSubject.next(notificationData);
+    this.publish(notificationData);
   }
   sendToTenant(
     tenantId: string,
@@ -80,14 +203,14 @@ export class SSENotificationService {
       tenantId,
       timestamp: new Date(),
     };
-    this.notificationSubject.next(notificationData);
+    this.publish(notificationData);
   }
   sendSystemNotification(notification: Omit<SSENotificationData, 'timestamp'>): void {
     const notificationData: SSENotificationData = {
       ...notification,
       timestamp: new Date(),
     };
-    this.notificationSubject.next(notificationData);
+    this.publish(notificationData);
   }
   getActiveConnectionsCount(): number {
     return this.connections.size;
