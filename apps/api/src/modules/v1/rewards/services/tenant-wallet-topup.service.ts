@@ -20,6 +20,7 @@ import { Tenant } from '../../tenants/entities/tenant.entity';
 import { resolveRewardsWalletPaymentProvider } from '../config/rewards-wallet-provider.config';
 import {
   WALLET_CHARGE_FAILED_ADMIN,
+  WALLET_CARD_TOPUP_UNSUPPORTED_CURRENCY,
   WALLET_CHECKOUT_UNAVAILABLE,
   WALLET_CREDIT_FAILED,
   WALLET_NO_BILLING_CARD,
@@ -107,6 +108,10 @@ export class TenantWalletTopupService {
       where: { id: tenantId },
     });
     const provider = resolveRewardsWalletPaymentProvider(tenant?.countryCode, currency);
+
+    if (currency === 'GBP' || currency === 'EUR') {
+      throw new BadRequestException(WALLET_CARD_TOPUP_UNSUPPORTED_CURRENCY);
+    }
 
     const adapter = this.factory.resolveCheckoutAdapter(provider);
     if (!adapter?.isConfigured()) {

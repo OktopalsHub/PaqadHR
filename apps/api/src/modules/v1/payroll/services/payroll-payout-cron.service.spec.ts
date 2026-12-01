@@ -11,6 +11,7 @@ describe('PayrollPayoutCronService', () => {
     NOMBA_CLIENT_SECRET: process.env.NOMBA_CLIENT_SECRET,
     NOMBA_PARENT_ACCOUNT_ID: process.env.NOMBA_PARENT_ACCOUNT_ID,
     BACHS_SECRET_KEY: process.env.BACHS_SECRET_KEY,
+    BRIDGE_API_KEY: process.env.BRIDGE_API_KEY,
   };
 
   /** isPayrollGatewayEnabled() is true when ANY rail is configured, so clear them all. */

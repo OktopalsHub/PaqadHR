@@ -626,6 +626,18 @@ describe('TenantWalletTopupService', () => {
       );
     });
 
+    it.each(['GBP', 'EUR'])(
+      'explains that card top-up is unavailable for %s wallets',
+      async (walletCurrency) => {
+        const { topupService, nombaApi } = createTopupService({ walletCurrency });
+
+        await expect(
+          topupService.createTopupCheckout(tenantId, 2500, actorMemberId),
+        ).rejects.toThrow(/Bridge bank transfer/);
+        expect(nombaApi.createCheckoutOrder).not.toHaveBeenCalled();
+      },
+    );
+
     it('rejects non-positive amounts', async () => {
       const { topupService, nombaApi } = createTopupService();
 

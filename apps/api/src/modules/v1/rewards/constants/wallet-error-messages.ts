@@ -15,3 +15,6 @@ export const WALLET_SAVED_CARD_UNSUPPORTED =
 
 export const WALLET_CHECKOUT_UNAVAILABLE =
   'Wallet top-up is temporarily unavailable. Please try again later or contact support.';
+
+export const WALLET_CARD_TOPUP_UNSUPPORTED_CURRENCY =
+  'Card top-up is not available for GBP or EUR rewards wallets. Fund payroll from Wallets using a Bridge bank transfer, or contact support to change the rewards wallet currency.';
