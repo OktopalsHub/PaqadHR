@@ -3,6 +3,7 @@ import { roundMoney } from 'src/common/utils/money.util';
 import { AdjustmentMethod } from '../../../../common/enums/adjustment-method.enum';
 import { AdjustmentType } from '../../../../common/enums/adjustment-type.enum';
 import type { PayrollAdjustmentDto } from '../dto/payroll-adjustment.dto';
+import { roundToPayoutCurrency } from './payroll-payout-conversion.util';
 
 const DEDUCTION_TYPES = new Set<AdjustmentType>([AdjustmentType.DEDUCTION, AdjustmentType.PENALTY]);
 
@@ -51,18 +52,6 @@ export function aggregateAdjustments(
   };
 }
 
-export function mergeAdjustmentLines(
-  stored: PayrollAdjustmentDto[] | undefined,
-  incoming: PayrollAdjustmentDto[] | undefined,
-): PayrollAdjustmentDto[] {
-  if (incoming !== undefined) {
-    return incoming;
-  }
-  return stored ?? [];
-}
-
-export const aggregatePayrollAdjustments = aggregateAdjustments;
-
 export function collectAdjustmentsForEmployee(
   memberId: string,
   requestAdjustments: PayrollAdjustmentDto[] | undefined,
@@ -85,7 +74,6 @@ export function computePayrollItemAmounts(
   adjustments: number;
   deductions: number;
   netAmount: number;
-  paymentAmount: number;
 } {
   const base = Number(baseSalary);
   if (!Number.isFinite(base) || !(base > 0)) {
@@ -102,6 +90,50 @@ export function computePayrollItemAmounts(
     adjustments,
     deductions,
     netAmount,
-    paymentAmount: netAmount,
+  };
+}
+
+type Amounts = ReturnType<typeof computePayrollItemAmounts>;
+
+/**
+ * Writes calculated amounts onto an item. The pay amount is the net converted at the item's stored
+ * rate (1 when salary and payout currency match), so editing adjustments never changes the currency
+ * the employee is paid in.
+ */
+export function applyAmountsToItem(
+  item: {
+    baseSalary: number;
+    grossAmount: number;
+    adjustments: number;
+    deductions: number;
+    netAmount: number;
+    paymentAmount: number;
+    paymentCurrency?: string | null;
+    exchangeRate?: number | string | null;
+  },
+  amounts: Amounts,
+  exchangeRate = Number(item.exchangeRate ?? 1) || 1,
+): void {
+  item.baseSalary = amounts.baseSalary;
+  item.grossAmount = amounts.grossAmount;
+  item.adjustments = amounts.adjustments;
+  item.deductions = amounts.deductions;
+  item.netAmount = amounts.netAmount;
+  item.paymentAmount = roundToPayoutCurrency(
+    amounts.netAmount * exchangeRate,
+    item.paymentCurrency ?? 'USD',
+  );
+}
+
+/** Run totals over the items that are still being paid. */
+export function sumRunTotals(
+  items: Array<{ grossAmount: unknown; netAmount: unknown; deductions: unknown }>,
+) {
+  const sum = (pick: (i: (typeof items)[number]) => unknown) =>
+    roundMoney(items.reduce((total, i) => total + Number(pick(i) ?? 0), 0));
+  return {
+    totalGrossAmount: sum((i) => i.grossAmount),
+    totalNetAmount: sum((i) => i.netAmount),
+    totalDeductions: sum((i) => i.deductions),
   };
 }

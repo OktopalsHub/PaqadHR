@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { roundMoney } from 'src/common/utils/money.util';
 
 import { PayrollItemStatus } from '../../../../common/enums/payroll-item-status.enum';
 import { PayrollStatus } from '../../../../common/enums/payroll-status.enum';
@@ -14,9 +13,12 @@ import type {
 import { PayrollItem } from '../entities/payroll-item.entity';
 import { PayrollItemRepository } from '../repositories/payroll-item.repository';
 import { PayrollRunRepository } from '../repositories/payroll-run.repository';
+import { getBridgeSellRate } from '../utils/bridge-fx-rate';
 import {
+  applyAmountsToItem,
   collectAdjustmentsForEmployee,
   computePayrollItemAmounts,
+  sumRunTotals,
 } from '../utils/payroll-adjustment.util';
 import { assertPayrollRunMutable } from '../utils/payroll-mutability.util';
 import { resolvePayrollPayoutConversion } from '../utils/payroll-payout-conversion.util';
@@ -73,10 +75,7 @@ export class PayrollCalculationService {
       tenantId,
       memberIds,
     );
-    const fxQuotes = new Map<
-      string,
-      Awaited<ReturnType<PayrollCalculationService['getBridgeSellRate']>>
-    >();
+    const fxQuotes = new Map<string, Awaited<ReturnType<typeof getBridgeSellRate>>>();
 
     const warnings: string[] = [];
     const updatedItems: PayrollItem[] = [];
@@ -119,7 +118,10 @@ export class PayrollCalculationService {
             convert: async (amount, fromCurrency, toCurrency) => {
               const quoteKey = `${fromCurrency}>${toCurrency}`;
               if (!fxQuotes.has(quoteKey)) {
-                fxQuotes.set(quoteKey, await this.getBridgeSellRate(fromCurrency, toCurrency));
+                fxQuotes.set(
+                  quoteKey,
+                  await getBridgeSellRate(this.bridgeApi, fromCurrency, toCurrency),
+                );
               }
               const rate = fxQuotes.get(quoteKey)!;
               bridgeFxQuote = {
@@ -130,17 +132,13 @@ export class PayrollCalculationService {
                 buyRate: rate.buyRate,
                 updatedAt: rate.updatedAt,
               };
-              return Number((amount * Number(rate.sellRate)).toFixed(8));
+              return amount * Number(rate.sellRate);
             },
           },
         );
 
-        item.baseSalary = amounts.baseSalary;
+        applyAmountsToItem(item, amounts, conversion.exchangeRate);
         item.baseSalaryCurrency = salaryCurrency;
-        item.grossAmount = amounts.grossAmount;
-        item.adjustments = amounts.adjustments;
-        item.deductions = amounts.deductions;
-        item.netAmount = amounts.netAmount;
         item.paymentCurrency = payoutCurrency;
         item.paymentAmount = conversion.paymentAmount;
         item.exchangeRate = conversion.exchangeRate;
@@ -175,58 +173,11 @@ export class PayrollCalculationService {
     }
 
     run.status = PayrollStatus.PROCESSING;
-    run.totalGrossAmount = roundMoney(items.reduce((s, i) => s + Number(i.grossAmount ?? 0), 0));
-    run.totalNetAmount = roundMoney(items.reduce((s, i) => s + Number(i.netAmount ?? 0), 0));
-    run.totalDeductions = roundMoney(items.reduce((s, i) => s + Number(i.deductions ?? 0), 0));
+    Object.assign(run, sumRunTotals(items));
     await this.payrollRunRepository.save(run);
     return {
       warnings,
       readiness: await this.payrollPaymentOrchestrator.getPayrollReadiness(payrollRunId, tenantId),
-    };
-  }
-
-  private async getBridgeSellRate(fromCurrency: string, toCurrency: string) {
-    const from = fromCurrency.toUpperCase();
-    const to = toCurrency.toUpperCase();
-    const bridgeFrom = from === 'USDC' ? 'USD' : from;
-    const bridgeTo = to === 'USDC' ? 'USD' : to;
-    if (bridgeFrom === bridgeTo) {
-      return {
-        sellRate: '1',
-        midmarketRate: '1',
-        buyRate: '1',
-        updatedAt: new Date().toISOString(),
-      };
-    }
-    if (bridgeFrom === 'USD' || bridgeTo === 'USD') {
-      const rate = await this.bridgeApi.getExchangeRate(bridgeFrom, bridgeTo);
-      return {
-        sellRate: rate.sell_rate,
-        midmarketRate: rate.midmarket_rate,
-        buyRate: rate.buy_rate,
-        updatedAt: rate.updated_at,
-      };
-    }
-
-    // Bridge publishes USD legs for EUR and GBP rather than every cross pair.
-    const [toUsd, fromUsd] = await Promise.all([
-      this.bridgeApi.getExchangeRate(bridgeFrom, 'USD'),
-      this.bridgeApi.getExchangeRate('USD', bridgeTo),
-    ]);
-    const sellRate = Number(toUsd.sell_rate) * Number(fromUsd.sell_rate);
-    if (!Number.isFinite(sellRate) || sellRate <= 0) {
-      throw new BadRequestException('Bridge returned an invalid cross-currency exchange rate.');
-    }
-    return {
-      sellRate: sellRate.toPrecision(15),
-      midmarketRate: (Number(toUsd.midmarket_rate) * Number(fromUsd.midmarket_rate)).toPrecision(
-        15,
-      ),
-      buyRate: (Number(toUsd.buy_rate) * Number(fromUsd.buy_rate)).toPrecision(15),
-      updatedAt:
-        Date.parse(toUsd.updated_at) < Date.parse(fromUsd.updated_at)
-          ? toUsd.updated_at
-          : fromUsd.updated_at,
     };
   }
 

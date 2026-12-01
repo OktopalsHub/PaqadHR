@@ -6,6 +6,12 @@ import {
 import { isSupportedFiatCurrency } from 'src/common/constants/supported-fiat-currencies.constant';
 import type { FiatExchangeService } from 'src/common/services/fiat-exchange.service';
 
+/** Fiat is paid in cents; stablecoins keep the 6 decimals Bridge wallets use. */
+export function roundToPayoutCurrency(amount: number, currency: string): number {
+  const decimals = isCryptoCurrency(currency.trim().toUpperCase()) ? 6 : 2;
+  return Number(Math.round(Number(`${amount}e${decimals}`)) + `e-${decimals}`);
+}
+
 export type PayrollPayoutConversion = {
   paymentAmount: number;
   exchangeRate: number;
@@ -57,7 +63,12 @@ export async function resolvePayrollPayoutConversion(
     return { paymentAmount: netAmount, exchangeRate: 1, fxAtPayout: false };
   }
 
-  const paymentAmount = await fiatExchange.convert(netAmount, salary, payout);
-  const exchangeRate = netAmount > 0 ? paymentAmount / netAmount : 0;
-  return { paymentAmount, exchangeRate, fxAtPayout: false };
+  const converted = await fiatExchange.convert(netAmount, salary, payout);
+  // The rate stays the quoted one; only the amount the employee receives is rounded.
+  const exchangeRate = netAmount > 0 ? converted / netAmount : 0;
+  return {
+    paymentAmount: roundToPayoutCurrency(converted, payout),
+    exchangeRate,
+    fxAtPayout: false,
+  };
 }

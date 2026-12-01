@@ -94,4 +94,14 @@ describe('PayrollFeeService', () => {
     expect(result.payoutFeeReserve).toBe(40);
     expect(result.totalAmountToCharge).toBe(1_060);
   });
+
+  it('refuses to price payroll when the plan has no payroll fee', async () => {
+    const service = new PayrollFeeService({
+      getTenantSubscription: jest.fn().mockResolvedValue({ planPrice: { regionalConfig: {} } }),
+    } as never);
+
+    await expect(service.getPayrollFeePercentage('tenant-1')).rejects.toThrow(
+      /No payroll fee is set/,
+    );
+  });
 });
