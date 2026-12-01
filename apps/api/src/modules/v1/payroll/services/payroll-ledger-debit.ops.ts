@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { PayrollItemStatus } from 'src/common/enums/payroll-item-status.enum';
 import { PayrollStatus } from 'src/common/enums/payroll-status.enum';
 import { isPayoutSuccessStatus } from 'src/common/utils/payout-status.util';
@@ -9,9 +10,16 @@ import {
   PayrollRunFundingLedgerEntry,
 } from '../entities/payroll-run-funding-ledger-entry.entity';
 import { PayrollRun } from '../entities/payroll-run.entity';
-import { reservationReleaseIdempotencyKey } from './payroll-run-funding-ledger.shared';
+import {
+  fromCents,
+  reservationReleaseIdempotencyKey,
+  roundMoney,
+  toCents,
+} from './payroll-run-funding-ledger.shared';
 
 export class LedgerDebitOps {
+  private readonly logger = new Logger(LedgerDebitOps.name);
+
   constructor(private readonly ledgerRepository: Repository<PayrollRunFundingLedgerEntry>) {}
 
   /**
@@ -28,7 +36,7 @@ export class LedgerDebitOps {
     providerReference: string;
     evidence?: Record<string, string | number | boolean | null>;
   }): Promise<void> {
-    const amount = Math.round(input.amount * 100) / 100;
+    const amount = roundMoney(input.amount);
     const currency = input.currency.trim().toUpperCase();
     const providerReference = input.providerReference.trim();
     if (!Number.isFinite(amount) || amount <= 0 || !currency || !providerReference) {
@@ -51,6 +59,11 @@ export class LedgerDebitOps {
         lock: { mode: 'pessimistic_write' },
       });
       if (!run) throw new Error('Payroll run not found for confirmed payout debit');
+      const item = await manager.getRepository(PayrollItem).findOne({
+        where: { id: input.payrollItemId, payrollRunId: input.payrollRunId },
+        select: { id: true },
+      });
+      if (!item) throw new Error('Payroll item does not belong to the payroll run being debited');
 
       const ledger = manager.getRepository(PayrollRunFundingLedgerEntry);
       const existing = await ledger.findOne({ where: { idempotencyKey } });
@@ -59,7 +72,7 @@ export class LedgerDebitOps {
           existing.tenantId !== input.tenantId ||
           existing.payrollRunId !== input.payrollRunId ||
           existing.payrollItemId !== input.payrollItemId ||
-          Number(existing.amount) !== amount ||
+          toCents(existing.amount) !== toCents(amount) ||
           existing.currency !== currency
         ) {
           throw new Error(
@@ -143,6 +156,25 @@ export class LedgerDebitOps {
           },
         });
       }
+
+      let funded = 0n;
+      let debited = 0n;
+      for (const entry of entries) {
+        if (entry.currency !== currency) continue;
+        if (entry.eventType === PayrollFundingLedgerEventType.FUNDING_RECEIVED) {
+          funded += toCents(entry.amount);
+        } else if (entry.eventType === PayrollFundingLedgerEventType.PAYOUT_CONFIRMED) {
+          debited += toCents(entry.amount);
+        } else if (entry.eventType === PayrollFundingLedgerEventType.PAYOUT_REVERSED) {
+          debited -= toCents(entry.amount);
+        }
+      }
+      if (debited > funded) {
+        // The provider already moved the money, so the debit must be recorded; flag the gap.
+        this.logger.error(
+          `Confirmed payouts exceed verified funding for run ${input.payrollRunId} (${currency}): debited ${fromCents(debited)}, funded ${fromCents(funded)}`,
+        );
+      }
     });
   }
 
@@ -157,7 +189,7 @@ export class LedgerDebitOps {
     performedById: string;
     evidence: Record<string, string | number | boolean | null>;
   }): Promise<void> {
-    const amount = Math.round(input.amount * 100) / 100;
+    const amount = roundMoney(input.amount);
     const currency = input.currency.trim().toUpperCase();
     const reservationKey = input.reservationKey.trim();
     if (!Number.isFinite(amount) || amount <= 0 || !currency || !reservationKey) {
@@ -182,7 +214,7 @@ export class LedgerDebitOps {
           existing.tenantId !== input.tenantId ||
           existing.payrollRunId !== input.payrollRunId ||
           existing.payrollItemId !== input.payrollItemId ||
-          Number(existing.amount) !== amount ||
+          toCents(existing.amount) !== toCents(amount) ||
           existing.currency !== currency
         ) {
           throw new Error('Reservation key was already used for a different payout');
@@ -226,10 +258,26 @@ export class LedgerDebitOps {
         throw new Error('Cannot reserve funds until every paid payout has a confirmed debit');
       }
 
+      const releasedKeys = new Set(
+        entries
+          .filter((entry) => entry.eventType === PayrollFundingLedgerEventType.RESERVATION_RELEASED)
+          .map((entry) => entry.evidence?.releasedReservationKey)
+          .filter((key): key is string => typeof key === 'string'),
+      );
+      const hasActiveReservation = entries.some(
+        (entry) =>
+          entry.eventType === PayrollFundingLedgerEventType.PAYOUT_RESERVED &&
+          entry.payrollItemId === input.payrollItemId &&
+          !releasedKeys.has(String(entry.evidence?.reservationKey ?? '')),
+      );
+      if (hasActiveReservation) {
+        throw new Error('This payout already has an active funding reservation');
+      }
+
       const totals = entries.reduce(
         (state, entry) => {
           if (entry.currency !== currency) return state;
-          const value = Number(entry.amount);
+          const value = toCents(entry.amount);
           if (entry.eventType === PayrollFundingLedgerEventType.FUNDING_RECEIVED) {
             state.funded += value;
           } else if (entry.eventType === PayrollFundingLedgerEventType.PAYOUT_CONFIRMED) {
@@ -243,12 +291,11 @@ export class LedgerDebitOps {
           }
           return state;
         },
-        { funded: 0, debited: 0, reserved: 0, released: 0 },
+        { funded: 0n, debited: 0n, reserved: 0n, released: 0n },
       );
-      const available =
-        Math.round((totals.funded - totals.debited - totals.reserved + totals.released) * 100) /
-        100;
-      if (available < amount) {
+      const availableCents = totals.funded - totals.debited - totals.reserved + totals.released;
+      const available = fromCents(availableCents);
+      if (availableCents < toCents(amount)) {
         throw new Error(
           `Insufficient verified run-scoped funds: ${available} ${currency} available`,
         );

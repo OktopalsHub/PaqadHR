@@ -88,12 +88,23 @@ export class PayoutApplyOps {
       });
       if (!item) return false;
 
+      if (!payrollRunId && resolvedTenantId) {
+        // The compact `pi_<item>` ref carries no run id, so the item lookup above is not
+        // tenant-scoped. Confirm the owning run belongs to the tenant before changing anything.
+        const owningRun = await manager.getRepository(PayrollRun).findOne({
+          where: { id: item.payrollRunId, tenantId: resolvedTenantId },
+          select: { id: true },
+        });
+        if (!owningRun) return false;
+      }
+
       if (normalizedStatus === 'completed') {
         return this.branch.applyCompletedStatus({
           transactionId,
           provider,
           providerName,
           itemId,
+          merchantRef,
           amount,
           outcome,
           item,

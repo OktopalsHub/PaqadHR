@@ -1,3 +1,5 @@
+import { roundMoney } from 'src/common/utils/money.util';
+
 import { AdjustmentMethod } from '../../../../common/enums/adjustment-method.enum';
 import { AdjustmentType } from '../../../../common/enums/adjustment-type.enum';
 import type { PayrollAdjustmentDto } from '../dto/payroll-adjustment.dto';
@@ -44,8 +46,8 @@ export function aggregateAdjustments(
   }
 
   return {
-    adjustments: Math.round(adjustments * 100) / 100,
-    deductions: Math.round(deductions * 100) / 100,
+    adjustments: roundMoney(adjustments),
+    deductions: roundMoney(deductions),
   };
 }
 
@@ -90,7 +92,7 @@ export function computePayrollItemAmounts(
     throw new Error('Employee pay rate must be greater than zero');
   }
   const { adjustments, deductions } = aggregateAdjustments(lines, base);
-  const netAmount = Math.round((base + adjustments - deductions) * 100) / 100;
+  const netAmount = roundMoney(base + adjustments - deductions);
   if (netAmount < 0) {
     throw new Error('Net pay cannot be negative after deductions');
   }

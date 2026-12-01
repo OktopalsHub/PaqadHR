@@ -59,7 +59,7 @@ maybe('refunded deposit after funds were reserved (real migrated Postgres)', () 
         ],
       }),
     );
-    return { available, reserved, credit };
+    return { available, reserved, credit, custody };
   }
 
   it('posts the reversal, leaves the wallet overdrawn, and blocks new reservations', async () => {
@@ -106,5 +106,71 @@ maybe('refunded deposit after funds were reserved (real migrated Postgres)', () 
 
     expect(new Set(results.map((r) => r.id)).size).toBe(1);
     expect(Number(await ledger.getBalance(available.id))).toBe(0);
+  });
+
+  it('blocks a forward debit while a reservation holds the account, then rejects the overdraw', async () => {
+    const { available, reserved, custody } = await fundedWallet();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const holder = ds.transaction(async (manager) => {
+      await ledger.reserveFundsInManager(manager, {
+        availableAccountId: available.id,
+        reservedAccountId: reserved.id,
+        amount: '100.00',
+        currency: 'USDC',
+        idempotencyKey: `reserve:${randomUUID()}`,
+      });
+      await gate;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const debit = ledger
+      .post({
+        kind: 'test_debit',
+        idempotencyKey: `debit:${randomUUID()}`,
+        entries: [
+          { accountId: available.id, direction: 'debit', amount: '100.00', currency: 'USDC' },
+          { accountId: custody.id, direction: 'credit', amount: '100.00', currency: 'USDC' },
+        ],
+      })
+      .then(
+        () => 'posted',
+        (error: unknown) => error,
+      );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    release();
+    await holder;
+
+    const outcome = await debit;
+    expect(outcome).toBeInstanceOf(Error);
+    expect(Number(await ledger.getBalance(available.id))).toBe(0);
+  });
+
+  it('refuses to reverse a reversal', async () => {
+    const { credit } = await fundedWallet();
+    const reversal = await ledger.reverse(credit.id, `refund:${randomUUID()}`, null);
+    await expect(ledger.reverse(reversal.id, `undo:${randomUUID()}`, null)).rejects.toThrow(
+      'cannot itself be reversed',
+    );
+  });
+
+  it('returns the committed journal when two outer transactions race on one idempotency key', async () => {
+    const { available, custody } = await fundedWallet();
+    const key = `race:${randomUUID()}`;
+    const run = () =>
+      ds.transaction((manager) =>
+        ledger.postInManager(manager, {
+          kind: 'wallet_funding',
+          idempotencyKey: key,
+          entries: [
+            { accountId: custody.id, direction: 'debit', amount: '5.00', currency: 'USDC' },
+            { accountId: available.id, direction: 'credit', amount: '5.00', currency: 'USDC' },
+          ],
+        }),
+      );
+    const [a, b] = await Promise.all([run(), run()]);
+    expect(a.id).toBe(b.id);
   });
 });

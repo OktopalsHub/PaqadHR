@@ -77,4 +77,15 @@ maybe('shared rate limit store (real migrated Postgres)', () => {
     for (let i = 0; i < 7; i++) results.push(await broken.checkRateLimit(key, config));
     expect(results.filter((r) => r.allowed)).toHaveLength(5);
   });
+
+  it('does not extend an active lockout when failures keep arriving', async () => {
+    const service = instance();
+    const key = `extend:${randomUUID()}`;
+    const first = await service.recordLockoutFailure(key, 1, 2_000);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const second = await service.recordLockoutFailure(key, 1, 2_000);
+    expect(Math.abs(second.lockedUntil! - first.lockedUntil!)).toBeLessThan(100);
+    await new Promise((resolve) => setTimeout(resolve, 1_700));
+    expect(service.isLocked(await service.getLockout(key))).toBe(false);
+  });
 });

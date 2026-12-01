@@ -55,12 +55,14 @@ export class AuthPasswordService {
     if (ip) {
       const ipRate = await this.rateLimitService.checkRateLimit(`forgot-password-ip:${ip}`, {
         rules: [{ windowMs: 15 * 60 * 1000, maxRequests: 5 }],
+        failClosed: true,
       });
       if (!ipRate.allowed)
         throw new BadRequestException('Too many requests from this IP. Please try again later.');
     }
     const rate = await this.rateLimitService.checkRateLimit(`forgot-password:${normalizedEmail}`, {
       rules: [{ windowMs: 15 * 60 * 1000, maxRequests: 3 }],
+      failClosed: true,
     });
     if (!rate.allowed)
       throw new BadRequestException(
@@ -128,6 +130,7 @@ export class AuthPasswordService {
   async sendOtp(userId: string, email: string, purpose: OtpPurpose) {
     const rate = await this.rateLimitService.checkRateLimit(`otp:send:${userId}:${purpose}`, {
       rules: [{ windowMs: 15 * 60 * 1000, maxRequests: 3 }],
+      failClosed: true,
     });
     if (!rate.allowed)
       throw new BadRequestException(

@@ -179,9 +179,7 @@ export class WalletLedgerService {
     }
 
     try {
-      return await this.dataSource.transaction((manager) =>
-        this.postInTransaction(manager, normalized),
-      );
+      return await this.dataSource.transaction((manager) => this.postCovered(manager, normalized));
     } catch (error) {
       const concurrent = await this.findExisting(normalized.idempotencyKey);
       if (!concurrent) throw error;
@@ -202,7 +200,18 @@ export class WalletLedgerService {
       await this.assertSameJournal(existing, normalized, manager);
       return existing;
     }
-    return this.postInTransaction(manager, normalized);
+    try {
+      // A nested transaction is a savepoint, so a lost idempotency-key race rolls back only this
+      // journal instead of aborting the caller's whole transaction.
+      return await manager.transaction((nested) => this.postCovered(nested, normalized));
+    } catch (error) {
+      const concurrent = await manager.getRepository(WalletLedgerTransaction).findOne({
+        where: { idempotencyKey: normalized.idempotencyKey },
+      });
+      if (!concurrent) throw error;
+      await this.assertSameJournal(concurrent, normalized, manager);
+      return concurrent;
+    }
   }
 
   async findByProviderReference(
@@ -249,6 +258,9 @@ export class WalletLedgerService {
     if (original?.status !== 'posted') {
       throw new ConflictException('Only a posted wallet transaction can be reversed.');
     }
+    if (original.kind === 'reversal') {
+      throw new ConflictException('A wallet reversal cannot itself be reversed.');
+    }
     const entries = await manager.getRepository(WalletLedgerEntry).find({
       where: { transactionId },
       order: { id: 'ASC' },
@@ -271,6 +283,44 @@ export class WalletLedgerService {
     original.status = 'reversed';
     await transactions.save(original);
     return reversal;
+  }
+
+  /**
+   * Forward journals may not drive an owner account below zero. Debited owner accounts are locked
+   * (same sorted order as reserveFunds) so the check cannot race a concurrent reservation.
+   * Reversals bypass this on purpose: a refunded deposit must post even if the money was spent.
+   */
+  private async postCovered(
+    manager: EntityManager,
+    input: PostWalletJournalInput,
+  ): Promise<WalletLedgerTransaction> {
+    const net = new Map<string, bigint>();
+    for (const entry of input.entries) {
+      const units = this.toUnits(entry.amount);
+      net.set(
+        entry.accountId,
+        (net.get(entry.accountId) ?? 0n) + (entry.direction === 'credit' ? units : -units),
+      );
+    }
+    const debited = [...net].filter(([, value]) => value < 0n).map(([id]) => id);
+    if (debited.length === 0) return this.postInTransaction(manager, input);
+
+    const accounts = await this.lockAccounts(manager, debited);
+    const committed = await manager.getRepository(WalletLedgerTransaction).findOne({
+      where: { idempotencyKey: input.idempotencyKey },
+    });
+    if (committed) {
+      await this.assertSameJournal(committed, input, manager);
+      return committed;
+    }
+    for (const account of accounts) {
+      if (account.ownerType === 'system') continue;
+      const balance = await this.getBalanceInManager(manager, account.id, account.normalSide);
+      if (this.toSignedUnits(balance) + (net.get(account.id) ?? 0n) < 0n) {
+        throw new ConflictException('Wallet does not have enough funds for this journal.');
+      }
+    }
+    return this.postInTransaction(manager, input);
   }
 
   private async postInTransaction(

@@ -1,3 +1,5 @@
+import { roundMoney } from '../utils/money.util';
+
 /**
  * Payroll payout fee reserves are separate from PaqadHR's percentage-based platform fee.
  *
@@ -38,7 +40,7 @@ function parseNonNegativeAmount(value: string | undefined): number | null {
 }
 
 function round2(value: number): number {
-  return Math.round(value * 100) / 100;
+  return roundMoney(value);
 }
 
 /** How much PaqadHR adds on top of the provider's transfer charge (default 10%). */
@@ -181,6 +183,6 @@ export function calculatePayrollPayoutFeeReserve(params: {
     feePerTransfer,
     transferCount,
     // Match previews: round each transfer's reserve to the currency's minor unit first.
-    total: (Math.round(feePerTransfer * 100) / 100) * transferCount,
+    total: roundMoney(roundMoney(feePerTransfer) * transferCount),
   };
 }

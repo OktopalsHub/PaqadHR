@@ -79,6 +79,15 @@ export class BridgeTransferPrepOps {
       );
     }
     const totalSourceAmount = sourceAmount ?? this.helper.addAmounts(walletAmount, planFeeAmount);
+    // The settlement journal debits the reservation for this amount and credits the employee
+    // wallet plus the fee. If they differ it can never post, after the money has already moved.
+    if (this.helper.addAmounts(walletAmount, planFeeAmount) !== totalSourceAmount) {
+      return this.helper.failItem(
+        item,
+        tenantId,
+        'The payroll source amount does not match the wallet amount plus plan fee.',
+      );
+    }
     let withdrawalCapability: ReturnType<typeof assertBridgePayrollCapability> | null = null;
     if (isBankPayout && input.bankPayout) {
       try {

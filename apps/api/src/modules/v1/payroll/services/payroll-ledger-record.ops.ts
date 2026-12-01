@@ -5,7 +5,7 @@ import {
   PayrollRunFundingLedgerEntry,
 } from '../entities/payroll-run-funding-ledger-entry.entity';
 import { PayrollRun } from '../entities/payroll-run.entity';
-import { type VerifiedPayrollFundingInput } from './payroll-run-funding-ledger.shared';
+import { roundMoney, type VerifiedPayrollFundingInput } from './payroll-run-funding-ledger.shared';
 
 export class LedgerRecordOps {
   constructor(private readonly ledgerRepository: Repository<PayrollRunFundingLedgerEntry>) {}
@@ -18,7 +18,7 @@ export class LedgerRecordOps {
     input: VerifiedPayrollFundingInput,
     manager?: EntityManager,
   ): Promise<void> {
-    const amount = Math.round(input.amount * 100) / 100;
+    const amount = roundMoney(input.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
       throw new Error('Verified payroll funding amount must be positive');
     }
@@ -214,8 +214,7 @@ export class LedgerRecordOps {
 
     const verifiedFundingByCurrency = entries.reduce<Record<string, number>>((totals, entry) => {
       if (entry.eventType === PayrollFundingLedgerEventType.FUNDING_RECEIVED) {
-        totals[entry.currency] =
-          Math.round(((totals[entry.currency] ?? 0) + Number(entry.amount)) * 100) / 100;
+        totals[entry.currency] = roundMoney((totals[entry.currency] ?? 0) + Number(entry.amount));
       }
       return totals;
     }, {});
@@ -230,7 +229,7 @@ export class LedgerRecordOps {
             entry.eventType === PayrollFundingLedgerEventType.PAYOUT_REVERSED
               ? -Number(entry.amount)
               : Number(entry.amount);
-          totals[entry.currency] = Math.round(((totals[entry.currency] ?? 0) + signed) * 100) / 100;
+          totals[entry.currency] = roundMoney((totals[entry.currency] ?? 0) + signed);
         }
         return totals;
       },

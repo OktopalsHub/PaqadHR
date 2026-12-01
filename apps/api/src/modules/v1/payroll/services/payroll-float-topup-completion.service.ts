@@ -137,6 +137,10 @@ export class PayrollFloatTopupCompletionService {
       );
     }
 
+    // Credit what the checkout was created for, never more. A larger provider figure is not
+    // trusted as spendable funding; the excess is reported above for support to refund.
+    const creditedAmount = Math.min(paidAmount, expected);
+
     // Credit, attempt confirmation and run claim commit together. Separate commits could strand
     // a run: a confirmed attempt with an unclaimed run makes every webhook retry return early.
     const claimed = await this.floatTopupRun.transaction(async (manager) => {
@@ -144,7 +148,7 @@ export class PayrollFloatTopupCompletionService {
         {
           tenantId: run.tenantId,
           payrollRunId: run.id,
-          amount: paidAmount,
+          amount: creditedAmount,
           currency: expectedCurrency,
           provider,
           providerReference: input.orderReference,
@@ -153,6 +157,7 @@ export class PayrollFloatTopupCompletionService {
             verifiedStatus: verified.status,
             verifiedAmount,
             expectedAmount: expected,
+            creditedAmount,
             currencyReportedByProvider: verifiedCurrency ?? null,
           },
         },

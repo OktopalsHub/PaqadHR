@@ -22,6 +22,7 @@ import { hasActivePayrollProcessingLock } from '../utils/payroll-processing-lock
 import { BridgePayrollPayoutService } from './bridge-payroll-payout.service';
 import { PayrollFeeService } from './payroll-fee.service';
 import { PayrollFloatBalanceService } from './payroll-float-balance.service';
+import { roundMoney } from './payroll-run-funding-ledger.shared';
 
 export type { PayrollFundPreflight } from '../utils/payroll-funding.types';
 
@@ -108,7 +109,7 @@ export class PayrollFundingPreflightService {
     const provider = currency === 'NGN' ? PaymentProvider.NOMBA : PaymentProvider.BRIDGE;
     const employeeTotal = payableNet(run);
     const feePercentage = await this.payrollFeeService.getPayrollFeePercentage(tenantId);
-    const platformFee = Math.round(employeeTotal * (feePercentage / 100) * 100) / 100;
+    const platformFee = roundMoney(employeeTotal * (feePercentage / 100));
     const payoutTransferCount = countPayableTransfers(run, currency);
     const payoutFee = calculatePayrollPayoutFeeReserve({
       currency,
@@ -118,18 +119,16 @@ export class PayrollFundingPreflightService {
     const payoutFeeReserve = payoutFee.total;
     const nombaTransferCharge =
       provider === PaymentProvider.NOMBA && currency === 'NGN'
-        ? Math.round(
-            Number(process.env.PAYROLL_NOMBA_TRANSFER_CHARGE_NGN ?? '50') *
-              payoutTransferCount *
-              100,
-          ) / 100
+        ? roundMoney(
+            Number(process.env.PAYROLL_NOMBA_TRANSFER_CHARGE_NGN ?? '50') * payoutTransferCount,
+          )
         : 0;
     if (!Number.isFinite(nombaTransferCharge) || nombaTransferCharge < 0) {
       throw new BadRequestException('Nomba transfer charge configuration is invalid.');
     }
-    const requiredAmount =
-      Math.round((employeeTotal + platformFee + payoutFeeReserve + nombaTransferCharge) * 100) /
-      100;
+    const requiredAmount = roundMoney(
+      employeeTotal + platformFee + payoutFeeReserve + nombaTransferCharge,
+    );
     const dashboardUrl = this.balanceService.providerDashboardUrl(provider);
     const canCheckout = this.balanceService.supportsHostedFloatTopup(provider);
     const providerLabel = providerDisplayName(provider);
@@ -214,7 +213,7 @@ export class PayrollFundingPreflightService {
 
     const balance = await this.balanceService.getAvailableBalance(provider, currency);
     if (balance.supported) {
-      const shortfall = Math.max(0, Math.round((requiredAmount - balance.available) * 100) / 100);
+      const shortfall = Math.max(0, roundMoney(requiredAmount - balance.available));
       if (shortfall <= 0) {
         return {
           ok: true,

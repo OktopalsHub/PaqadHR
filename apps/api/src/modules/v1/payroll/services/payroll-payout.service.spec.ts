@@ -90,7 +90,7 @@ describe('PayrollPayoutService', () => {
     } as unknown as Repository<PayrollItem>;
 
     const payrollRunRepository = {
-      findOne: jest.fn(),
+      findOne: jest.fn().mockResolvedValue({ id: RUN_ID, tenantId: 'tenant-1' }),
       save: jest.fn(),
       // The sweep resolves owning tenants first so it never reads items across tenants.
       findDistinctTenantIdsWithProcessingItems: jest.fn().mockResolvedValue(['tenant-1']),
@@ -203,6 +203,25 @@ describe('PayrollPayoutService', () => {
       expect(item.failureReason).toBeNull();
     });
 
+    it('does not touch an item whose run belongs to another tenant (compact ref)', async () => {
+      const { service, payrollItemRepository, payrollRunRepository } = createService();
+      const item = baseItem();
+      (payrollItemRepository.findOne as jest.Mock).mockResolvedValue(item);
+      (payrollRunRepository.findOne as jest.Mock).mockResolvedValue(null);
+
+      const changed = await service.applyTransferStatus(
+        MERCHANT_REF,
+        'SUCCESS',
+        'txn-123',
+        undefined,
+        'other-tenant',
+      );
+
+      expect(changed).toBe(false);
+      expect(payrollItemRepository.save).not.toHaveBeenCalled();
+      expect(item.status).not.toBe(PayrollItemStatus.PAID);
+    });
+
     it('is idempotent when item is already paid', async () => {
       const { service, payrollItemRepository } = createService();
       const item = { ...baseItem(), status: PayrollItemStatus.PAID };
@@ -221,6 +240,47 @@ describe('PayrollPayoutService', () => {
       (payrollItemRepository.save as jest.Mock).mockImplementation(async (saved) => saved);
 
       const changed = await service.applyTransferStatus(MERCHANT_REF, 'Settled', 'txn-settled');
+
+      expect(changed).toBe(true);
+      expect(item.status).toBe(PayrollItemStatus.PAID);
+    });
+
+    it('accepts a late success for the same transfer that was recorded as failed', async () => {
+      const { service, payrollItemRepository } = createService();
+      const item = { ...baseItem(), status: PayrollItemStatus.FAILED, transactionId: 'txn-late' };
+      (payrollItemRepository.findOne as jest.Mock).mockResolvedValue(item);
+      (payrollItemRepository.save as jest.Mock).mockImplementation(async (saved) => saved);
+
+      const changed = await service.applyTransferStatus(MERCHANT_REF, 'SUCCESS', 'txn-late');
+
+      expect(changed).toBe(true);
+      expect(item.status).toBe(PayrollItemStatus.PAID);
+      expect(item.failureReason).toBeNull();
+    });
+
+    it('does not mark a failed item paid for a different transfer id', async () => {
+      const { service, payrollItemRepository } = createService();
+      const item = { ...baseItem(), status: PayrollItemStatus.FAILED, transactionId: 'txn-first' };
+      (payrollItemRepository.findOne as jest.Mock).mockResolvedValue(item);
+
+      const changed = await service.applyTransferStatus(MERCHANT_REF, 'SUCCESS', 'txn-other');
+
+      expect(changed).toBe(false);
+      expect(item.status).toBe(PayrollItemStatus.FAILED);
+      expect(payrollItemRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('accepts a late success when the stored id is the attempt merchant reference', async () => {
+      const { service, payrollItemRepository } = createService();
+      const item = {
+        ...baseItem(),
+        status: PayrollItemStatus.FAILED,
+        transactionId: MERCHANT_REF,
+      };
+      (payrollItemRepository.findOne as jest.Mock).mockResolvedValue(item);
+      (payrollItemRepository.save as jest.Mock).mockImplementation(async (saved) => saved);
+
+      const changed = await service.applyTransferStatus(MERCHANT_REF, 'SUCCESS', 'nomba-id-9');
 
       expect(changed).toBe(true);
       expect(item.status).toBe(PayrollItemStatus.PAID);
