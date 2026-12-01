@@ -26,6 +26,7 @@ import { loadUserTenantsWithRetry, waitForSessionBootstrap } from '@/lib/api/aut
 import { checkSlugAvailability, completeOnboarding } from '@/lib/api/onboarding';
 import { getPlanCatalog } from '@/lib/constants/plan-catalog';
 import { getBrowserTimezone } from '@/lib/geo/browser-region';
+import { listCountries } from '@/lib/geo/countries';
 import { subscribePageUrl, tenantUrl } from '@/lib/navigation/tenant-routes';
 import { queryKeys } from '@/lib/query/keys';
 import { persistTenantSlug } from '@/lib/session';
@@ -97,6 +98,8 @@ export function OnboardingWizard({ step, onStepChange }: OnboardingWizardProps) 
   const [appUrlSuffix, setAppUrlSuffix] = useState('');
   const slugTouchedRef = useRef(false);
   const [industry, setIndustry] = useState('');
+  const [country, setCountry] = useState('');
+  const countries = useMemo(() => listCountries(), []);
   const [companySize, setCompanySize] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -104,6 +107,13 @@ export function OnboardingWizard({ step, onStepChange }: OnboardingWizardProps) 
   const [jobTitle, setJobTitle] = useState('');
   const [selectedPlan, setSelectedPlan] = useState('growth');
   const pricingPreview = usePricingPreview();
+  // Suggest the detected country once; the member can change it. Payroll rail follows this value.
+  const detectedCountryCode = pricingPreview.data?.detectedCountry?.trim().toUpperCase();
+  useEffect(() => {
+    if (!country && detectedCountryCode && countries.some((c) => c.code === detectedCountryCode)) {
+      setCountry(detectedCountryCode);
+    }
+  }, [country, detectedCountryCode, countries]);
   const sortedPlans = useMemo(() => {
     const plans = pricingPreview.data?.pricing ?? [];
     return [...plans].sort((a, b) => {
@@ -180,7 +190,11 @@ export function OnboardingWizard({ step, onStepChange }: OnboardingWizardProps) 
     !slugAvailabilityQuery.data.available;
 
   const canContinueStep0 =
-    name.trim().length >= 2 && slugFormatValid && !slugBlocked && isEmployeeCodeValid;
+    name.trim().length >= 2 &&
+    country.length === 2 &&
+    slugFormatValid &&
+    !slugBlocked &&
+    isEmployeeCodeValid;
 
   const completeMutation = useMutation({
     mutationFn: completeOnboarding,
@@ -248,16 +262,13 @@ export function OnboardingWizard({ step, onStepChange }: OnboardingWizardProps) 
       onStepChange(normalizedStep + 1);
       return;
     }
-    const detectedCountry = pricingPreview.data?.detectedCountry?.trim().toUpperCase();
     completeMutation.mutate({
       name: name.trim(),
       slug: slugifyInput(slug.trim()),
       industry: industry || undefined,
       companySize: companySize || undefined,
-      // Lock the same country the pricing preview used (NG, GH, CA, …). Skip GLOBAL so
-      // the API can still fall back to headers/timezone detection.
-      businessCountry:
-        detectedCountry && detectedCountry !== 'GLOBAL' ? detectedCountry : undefined,
+      // The member's chosen country locks pricing and decides the payroll rail (NG: Nomba, else Bridge).
+      businessCountry: country,
       timezone: getBrowserTimezone() || undefined,
       firstName: firstName.trim(),
       lastName: lastName.trim(),
@@ -434,6 +445,26 @@ export function OnboardingWizard({ step, onStepChange }: OnboardingWizardProps) 
                   </p>
                 </div>
 
+                <div className="space-y-2">
+                  <Label className={fieldLabelClass}>Country</Label>
+                  <Select value={country} onValueChange={setCountry}>
+                    <SelectTrigger className={selectTriggerClass}>
+                      <SelectValue placeholder="Where is your company based?" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {countries.map((item) => (
+                        <SelectItem key={item.code} value={item.code}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-slate-500">
+                    Sets your currency and how payroll is paid. It cannot be changed after your
+                    first payroll.
+                  </p>
+                </div>
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label className={fieldLabelClass}>Industry</Label>
@@ -581,6 +612,10 @@ export function OnboardingWizard({ step, onStepChange }: OnboardingWizardProps) 
                   <ReviewRow
                     label="Workspace URL"
                     value={slug.trim() ? formatWorkspaceUrl(slug.trim()) : '—'}
+                  />
+                  <ReviewRow
+                    label="Country"
+                    value={countries.find((c) => c.code === country)?.name ?? '—'}
                   />
                   <ReviewRow label="Industry" value={industry || '—'} />
                   <ReviewRow
