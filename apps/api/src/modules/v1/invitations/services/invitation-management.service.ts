@@ -7,7 +7,6 @@ import {
 
 import { InvitationStatus } from '../../../../common/enums';
 import type { IInvitationResponseDto } from '../../../../common/interfaces/iinvitation-response-dto.interface';
-import { ProductAnalyticsService } from '../../../../common/observability/product-analytics.service';
 import { RateLimitService } from '../../../../common/services/rate-limit.service';
 import { formatInviteeDisplayName } from '../../../../common/utils/member-display.util';
 import { ActivitiesService } from '../../activities/services/activities.service';
@@ -34,7 +33,6 @@ export class InvitationManagementService {
     private readonly tenantMembersService: TenantMembersService,
     private readonly emailService: EmailService,
     private readonly activitiesService: ActivitiesService,
-    private readonly productAnalytics: ProductAnalyticsService,
   ) {}
 
   generateInvitationToken(): string {
@@ -246,12 +244,6 @@ export class InvitationManagementService {
         metadata: { role: invitation.role, inviteeName },
       })
       .catch(() => {});
-
-    this.productAnalytics.capture(invitation.invitedBy, 'invite_sent', {
-      userId: invitation.invitedBy,
-      tenantId: invitation.tenantId,
-      role: invitation.role,
-    });
 
     return { emailSent: true };
   }

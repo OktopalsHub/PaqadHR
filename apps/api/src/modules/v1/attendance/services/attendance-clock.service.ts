@@ -4,7 +4,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { LessThan, QueryFailedError } from 'typeorm';
 
 import { ActivitiesService } from '../../activities/services/activities.service';
@@ -21,7 +20,6 @@ export class AttendanceClockService {
     private readonly policyRepo: AttendancePolicyRepository,
     private readonly eligibility: AttendanceEligibilityService,
     private readonly activitiesService: ActivitiesService,
-    private readonly productAnalytics: ProductAnalyticsService,
   ) {}
 
   async clockIn(
@@ -105,7 +103,6 @@ export class AttendanceClockService {
           metadata: { location: dto.location, sessionNumber: nextSession },
         })
         .catch(() => {});
-      this.productAnalytics.capture(tenantMemberId, 'attendance_clocked_in', { tenantId });
       return attendance;
     } catch (error) {
       if (error instanceof QueryFailedError && error.driverError?.code === '23505') {

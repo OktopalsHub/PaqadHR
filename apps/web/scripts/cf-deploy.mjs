@@ -23,7 +23,7 @@ console.log(
 );
 
 // --keep-vars preserves vars configured directly on the Worker in the
-// Cloudflare dashboard (PostHog, Sentry, …) that are not part of the config.
+// Cloudflare dashboard (Sentry, …) that are not part of the config.
 const result = spawnSync(
   'pnpm',
   ['exec', 'opennextjs-cloudflare', 'deploy', '--config', configPath, '--', '--keep-vars'],

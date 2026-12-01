@@ -442,7 +442,6 @@ Oktopals Limited (Paqad) may use the following categories of subprocessors. The 
 | Cloud hosting and object storage (including Cloudflare R2 where used) | Host application, files, and static assets               | Global edge / configured regions      |
 | Managed PostgreSQL hosting                                            | Primary application database                             | Configured region                     |
 | Google (OAuth / Google sign-in; Google Calendar where enabled)        | Authentication and calendar integrations                 | Global                                |
-| PostHog                                                               | Product analytics                                        | EU or US (per PostHog project config) |
 | Sentry                                                                | Error monitoring                                         | Per Sentry org config                 |
 | Bachs                                                                 | Card checkout, wallet/float top-ups, and certain payouts | Per Bachs                             |
 | Nomba                                                                 | Nigeria payments / payouts (when configured)             | Nigeria                               |

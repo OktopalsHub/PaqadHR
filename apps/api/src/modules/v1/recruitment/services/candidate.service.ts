@@ -7,7 +7,6 @@ import {
 import { getPrivacyPolicyVersion } from 'src/common/config/privacy.config';
 import { CandidateSource, CandidateStatus } from 'src/common/enums';
 
-import { ProductAnalyticsService } from '../../../../common/observability/product-analytics.service';
 import { ActivitiesService } from '../../activities/services/activities.service';
 import type { CreateCandidateDto } from '../dto/create-candidate.dto';
 import type { CreatePipelineCandidateDto } from '../dto/create-pipeline-candidate.dto';
@@ -24,7 +23,6 @@ export class CandidateService {
     private readonly candidateRepository: CandidateRepository,
     private readonly jobOpeningService: JobOpeningService,
     private readonly activitiesService: ActivitiesService,
-    private readonly productAnalytics: ProductAnalyticsService,
   ) {}
   async createPipelineCandidate(
     tenantId: string,
@@ -150,9 +148,6 @@ export class CandidateService {
       }
       throw error;
     }
-    this.productAnalytics.capture('anonymous', 'application_submitted', {
-      tenantId: job.tenantId,
-    });
     return saved;
   }
   async getCandidatesByTenant(tenantId: string): Promise<Candidate[]> {

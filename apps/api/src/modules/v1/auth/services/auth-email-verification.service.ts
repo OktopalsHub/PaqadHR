@@ -2,7 +2,6 @@ import { randomInt } from 'node:crypto';
 
 import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { RateLimitService } from 'src/common/services/rate-limit.service';
 import { PasswordService, StringUtility, logOtpForLocalDevelopment } from 'src/common/utils';
 import { In, Repository } from 'typeorm';
@@ -24,7 +23,6 @@ export class AuthEmailVerificationService {
     private readonly verificationRepository: Repository<Verification>,
     private readonly rateLimitService: RateLimitService,
     private readonly emailService: EmailService,
-    private readonly productAnalytics: ProductAnalyticsService,
   ) {}
 
   private emailVerificationIdentifier(userId: string): string {
@@ -124,8 +122,6 @@ export class AuthEmailVerificationService {
     user.emailVerified = true;
     await this.verificationRepository.delete(verification.id);
     await this.rateLimitService.clearLockout(lockKey);
-    this.productAnalytics.capture(user.id, 'email_verified', { userId: user.id });
-    this.productAnalytics.identify(user.id, { userId: user.id });
     return user;
   }
 }

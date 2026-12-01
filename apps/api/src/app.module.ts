@@ -20,7 +20,6 @@ import { SERIALIZER_PROVIDER } from './common/interceptors/serializer.provider';
 import { EncryptionModule } from './common/modules/encryption.module';
 import { ManagerAccessModule } from './common/modules/manager-access.module';
 import { RateLimitModule } from './common/modules/rate-limit.module';
-import { ObservabilityModule } from './common/observability/observability.module';
 import { ErrorResponseService } from './common/services/error-response.service';
 import { ActivitiesModule } from './modules/v1/activities/activities.module';
 import { AddressModule } from './modules/v1/address/address.module';
@@ -61,7 +60,6 @@ import { WebhooksModule } from './modules/v1/webhooks/webhooks.module';
 @Module({
   imports: [
     SentryModule.forRoot(),
-    ObservabilityModule,
     TypeOrmModule.forRoot(dataSourceOptions),
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),

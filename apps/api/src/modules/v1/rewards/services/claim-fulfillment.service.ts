@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { NombaBillApiService } from 'src/common/services/nomba-bill-api.service';
 import { TremendousApiService } from 'src/common/services/tremendous-api.service';
 import {
@@ -35,7 +34,6 @@ export class ClaimFulfillmentService {
     private readonly emailTemplateService: EmailTemplateService,
     private readonly emailService: EmailService,
     private readonly notificationHelper: NotificationHelperService,
-    private readonly productAnalytics: ProductAnalyticsService,
     private readonly billingService: ClaimBillingService,
     private readonly catalogService: RewardsCatalogService,
   ) {}
@@ -104,7 +102,6 @@ export class ClaimFulfillmentService {
       .catch((err) =>
         this.logger.warn(`Failed to queue activity: ${err instanceof Error ? err.message : err}`),
       );
-    this.productAnalytics.capture(memberId, 'reward_redeemed', { tenantId });
     const saved = await this.dataSource
       .getRepository(RewardRedemption)
       .findOneOrFail({ where: { id: redemptionId, tenantId, memberId } });

@@ -11,7 +11,6 @@ describe('JobOpeningService.createJob', () => {
       repo as never,
       {} as never,
       { queueActivity: jest.fn().mockResolvedValue(undefined) } as never,
-      { capture: jest.fn() } as never,
     );
 
     const job = await service.createJob('tenant-1', 'member-1', {
@@ -30,7 +29,6 @@ describe('JobOpeningService.createJob', () => {
       repo as never,
       departments as never,
       { queueActivity: jest.fn() } as never,
-      { capture: jest.fn() } as never,
     );
     await expect(
       service.createJob('tenant-1', 'member-1', { title: 'E', departmentId: 'foreign' } as never),

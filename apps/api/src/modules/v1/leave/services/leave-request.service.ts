@@ -1,7 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { LeaveStatus } from 'src/common/enums';
 import { DateTimeHelper } from 'src/common/helpers';
-import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 
 import { ActivitiesService } from '../../activities/services/activities.service';
 import { LeaveBalanceService } from '../../leave-balance/leave-balance.service';
@@ -16,7 +15,6 @@ export class LeaveRequestService {
     private readonly leaveBalanceService: LeaveBalanceService,
     private readonly tenantSettingsService: TenantSettingsService,
     private readonly activitiesService: ActivitiesService,
-    private readonly productAnalytics: ProductAnalyticsService,
   ) {}
 
   async createLeave(tenantId: string, memberId: string, dto: CreateLeaveDto) {
@@ -65,8 +63,6 @@ export class LeaveRequestService {
         endDate: saved.endDate,
       },
     });
-
-    this.productAnalytics.capture(memberId, 'leave_requested', { tenantId });
 
     return saved;
   }

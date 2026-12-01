@@ -19,10 +19,6 @@ describe('PaymentMethodVerificationService review notifications', () => {
     const auditLogsService = {
       queueAuditLog: jest.fn().mockResolvedValue(undefined),
     };
-    const productAnalytics = {
-      capture: jest.fn(),
-    };
-
     const service = new PaymentMethodVerificationService(
       paymentMethodRepo as never,
       memberRepo as never,
@@ -33,7 +29,6 @@ describe('PaymentMethodVerificationService review notifications', () => {
         ensureOrVerifyPasscode: jest.fn().mockResolvedValue(undefined),
       } as never,
       { isEncrypted: () => false, decrypt: (v: string) => v } as never,
-      productAnalytics as never,
     );
 
     return {

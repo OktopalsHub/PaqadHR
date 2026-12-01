@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { SubscriptionStatus } from 'src/common/enums/subscription.enum';
 import { Repository } from 'typeorm';
 
-import { ProductAnalyticsService } from '../../../../common/observability/product-analytics.service';
 import { PlansService } from '../../plans/services/plans.service';
 import { BillingProvider, isManagedSubscriptionProvider } from '../constants/billing-provider.enum';
 import { BillingChargeType } from '../constants/billing.constants';
@@ -29,7 +28,6 @@ export class WebhookDispatcher {
     private readonly billingProviderFactory: BillingProviderFactoryService,
     private readonly plansService: PlansService,
     private readonly renewalProcessor: RenewalProcessor,
-    private readonly productAnalytics: ProductAnalyticsService,
     private readonly eventResolver: WebhookEventResolver,
     private readonly billingEventStore: BillingEventStore,
     private readonly paymentHandlers: PaymentSuccessHandlers,
@@ -219,10 +217,6 @@ export class WebhookDispatcher {
       },
       provider,
     );
-    if (hasPlan && providerSaysPaid && sub.status === SubscriptionStatus.ACTIVE)
-      this.productAnalytics.capture('system', 'subscription_activated', {
-        tenantId: event.tenantId,
-      });
   }
 
   private async processExternalSubscriptionCancelled(

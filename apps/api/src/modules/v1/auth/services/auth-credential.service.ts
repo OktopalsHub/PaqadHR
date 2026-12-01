@@ -14,7 +14,6 @@ import {
 import { UserRole } from 'src/common/enums';
 import { AuditAction, AuditSeverity, AuditStatus } from 'src/common/enums/audit-action.enum';
 import type { IInvitationResponseDto } from 'src/common/interfaces/iinvitation-response-dto.interface';
-import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { GeoLocationHelper, PasswordService, StringUtility } from 'src/common/utils';
 import type { GeoRequestContext } from 'src/common/utils/geo-location.util';
 import { Repository } from 'typeorm';
@@ -54,7 +53,6 @@ export class AuthCredentialService {
     private readonly invitationsService: InvitationsService,
     private readonly tenantMembersService: TenantMembersService,
     private readonly auditLogsService: AuditLogsService,
-    private readonly productAnalytics: ProductAnalyticsService,
   ) {}
 
   private async enqueueLoginFailed(
@@ -63,12 +61,6 @@ export class AuthCredentialService {
     reason: string,
   ) {
     if (!auditContext) return;
-    this.productAnalytics.capture(
-      auditContext.userId ?? 'anonymous',
-      'login_failed',
-      { userId: auditContext.userId },
-      { reason },
-    );
     await this.auditLogsService.queueAuditLog({
       userId: auditContext.userId ?? null,
       ipAddress: auditContext.ipAddress ?? null,
@@ -182,8 +174,6 @@ export class AuthCredentialService {
         metadata: { email: user.email, ip, countryCode: user.countryCode },
       });
     }
-    this.productAnalytics.capture(user.id, 'login_succeeded', { userId: user.id });
-    this.productAnalytics.identify(user.id, { userId: user.id });
     return tokens;
   }
 
@@ -252,20 +242,7 @@ export class AuthCredentialService {
     user.metadata = metadata;
   }
 
-  private trackSignup(userId: string, attribution?: UserSignupAttribution): void {
-    this.productAnalytics.capture('anonymous', 'signup_started');
-    this.productAnalytics.capture(
-      userId,
-      'signup_completed',
-      {},
-      {
-        signup_source: attribution?.source,
-        signup_medium: attribution?.medium,
-        utm_campaign: attribution?.campaign,
-        landing_page: attribution?.landingPage,
-      },
-    );
-  }
+  private trackSignup(userId: string, attribution?: UserSignupAttribution): void {}
 
   async register(
     email: string,
