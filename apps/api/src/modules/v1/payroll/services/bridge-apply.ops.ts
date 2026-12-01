@@ -42,7 +42,8 @@ export class BridgeApplyOps {
         ...(idempotencyKey ? [{ provider: 'bridge', idempotencyKey }] : []),
       ],
     });
-    if (!operation?.payrollItemId) return;
+    // Payroll payouts, and withdrawals an employee started from their own wallet.
+    if (!operation || (!operation.payrollItemId && operation.kind !== 'withdrawal')) return;
     if (state === 'payment_processed') {
       const blocked = await this.dataSource.transaction(async (manager) => {
         // Row lock serializes this against a failure/return event for the same transfer.
@@ -65,7 +66,7 @@ export class BridgeApplyOps {
         }
         if (latest.kind === 'withdrawal') {
           const settlementAccountId = latest.metadata?.settlementAccountId;
-          if (typeof settlementAccountId !== 'string' || !latest.payrollItemId) {
+          if (typeof settlementAccountId !== 'string') {
             throw new BadRequestException('Bridge withdrawal settlement account is missing.');
           }
           await this.ledger.postInManager(manager, {
@@ -97,13 +98,15 @@ export class BridgeApplyOps {
             ...(bridgeReceipt ? { bridgeReceipt } : {}),
           };
           await manager.getRepository(WalletOperation).save(latest);
-          await manager.getRepository(PayrollItem).update(latest.payrollItemId, {
-            status: PayrollItemStatus.PAID,
-            transactionId: transferId,
-            paymentProvider: 'Bridge',
-            paidAt: new Date(),
-            failureReason: null,
-          });
+          if (latest.payrollItemId) {
+            await manager.getRepository(PayrollItem).update(latest.payrollItemId, {
+              status: PayrollItemStatus.PAID,
+              transactionId: transferId,
+              paymentProvider: 'Bridge',
+              paidAt: new Date(),
+              failureReason: null,
+            });
+          }
           return;
         }
         const destinationAvailableId = latest.metadata?.destinationAvailableAccountId;
@@ -178,10 +181,12 @@ export class BridgeApplyOps {
         const parent = await this.operations.findOne({ where: { id: operation.id } });
         if (parent) await this.startBankWithdrawal(parent);
       }
-      await this.payrollPayouts.reconcilePayrollRunStatus(
-        operation.payrollRunId!,
-        operation.tenantId,
-      );
+      if (operation.payrollRunId) {
+        await this.payrollPayouts.reconcilePayrollRunStatus(
+          operation.payrollRunId,
+          operation.tenantId,
+        );
+      }
       return;
     }
     const reviewReason = this.reviewReasonFor(state, operation);
@@ -216,13 +221,15 @@ export class BridgeApplyOps {
         return true;
       });
       if (!failed) return;
-      await updatePayrollItemScopedIfStatus(
-        this.payrollItems,
-        operation.payrollItemId,
-        operation.tenantId,
-        PayrollItemStatus.PROCESSING,
-        { status: PayrollItemStatus.FAILED, failureReason: `Bridge transfer ${state}.` },
-      );
+      if (operation.payrollItemId) {
+        await updatePayrollItemScopedIfStatus(
+          this.payrollItems,
+          operation.payrollItemId,
+          operation.tenantId,
+          PayrollItemStatus.PROCESSING,
+          { status: PayrollItemStatus.FAILED, failureReason: `Bridge transfer ${state}.` },
+        );
+      }
       await this.helper.transitionPayoutAttemptForOperation(operation, 'failed', transferId);
     }
   }

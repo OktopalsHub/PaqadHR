@@ -64,6 +64,80 @@ import {
 import type { PaymentMethodSummary } from '@/lib/schemas/payment-method';
 import { useTenant } from '@/providers/tenant-provider';
 
+function BridgeWithdraw() {
+  const [accountId, setAccountId] = useState('');
+  const [amount, setAmount] = useState('');
+  const balances = useQuery({
+    queryKey: ['bridge-employee-balances'],
+    queryFn: () =>
+      apiClient<{ currency: string; network: string; balance: string }[]>(
+        '/wallets/me/bridge/balances',
+      ),
+    retry: false,
+  });
+  const accounts = useQuery({
+    queryKey: ['bridge-withdrawal-accounts'],
+    queryFn: () =>
+      apiClient<{ id: string; currency: string; country: string; sourceCurrency: string }[]>(
+        '/wallets/me/bridge/withdrawal-accounts',
+      ),
+    retry: false,
+  });
+  const withdraw = useMutation({
+    mutationFn: () =>
+      apiClient<{ status: string }>('/wallets/me/bridge/withdrawals', {
+        method: 'POST',
+        body: JSON.stringify({
+          externalAccountId: accountId,
+          amount,
+          requestId: crypto.randomUUID(),
+        }),
+      }),
+    onSuccess: () => {
+      toast.success('Withdrawal started. It can take a few minutes to reach your bank.');
+      setAmount('');
+      void balances.refetch();
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : 'Withdrawal failed'),
+  });
+  const bankAccounts = accounts.data ?? [];
+  if (!bankAccounts.length) return null;
+  const valid = /^\d{1,15}(\.\d{1,6})?$/.test(amount) && Number(amount) > 0 && accountId;
+
+  return (
+    <div className="space-y-3 border-t border-border/60 pt-3">
+      <h4 className="text-sm font-medium">Withdraw to your bank</h4>
+      <p className="text-xs text-muted-foreground">
+        Balance: {(balances.data ?? []).map((b) => `${b.balance} ${b.currency}`).join(' · ') || '0'}
+      </p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Select value={accountId} onValueChange={setAccountId}>
+          <SelectTrigger>
+            <SelectValue placeholder="Bank account" />
+          </SelectTrigger>
+          <SelectContent>
+            {bankAccounts.map((account) => (
+              <SelectItem key={account.id} value={account.id}>
+                {account.currency} · {account.country}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          placeholder="Amount (USDC/USDT)"
+          inputMode="decimal"
+        />
+        <Button disabled={!valid || withdraw.isPending} onClick={() => withdraw.mutate()}>
+          {withdraw.isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+          Withdraw
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function BridgeEmployeeWalletSetup() {
   const { tenantId } = useTenant();
   const [fullName, setFullName] = useState('');
@@ -149,6 +223,7 @@ function BridgeEmployeeWalletSetup() {
               </Button>
             </div>
           </div>
+          <BridgeWithdraw />
         </div>
       ) : (
         <div className="space-y-3">
