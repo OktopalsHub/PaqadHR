@@ -40,7 +40,14 @@ export interface EnsureWalletLedgerAccountInput {
 export class WalletLedgerService {
   constructor(private readonly dataSource: DataSource) {}
 
-  async ensureAccount(input: EnsureWalletLedgerAccountInput): Promise<WalletLedgerAccount> {
+  /**
+   * Pass `manager` from inside a transaction so the lookup reuses that connection instead of
+   * waiting for a second one from the pool while the first is held.
+   */
+  async ensureAccount(
+    input: EnsureWalletLedgerAccountInput,
+    manager?: EntityManager,
+  ): Promise<WalletLedgerAccount> {
     const owner = this.normalizeAccountOwner(input);
     const currency = input.currency.trim().toUpperCase();
     const network = input.network?.trim().toUpperCase() || null;
@@ -52,7 +59,7 @@ export class WalletLedgerService {
     if (ownerAccount && input.accountType !== 'available' && input.accountType !== 'reserved') {
       throw new ConflictException('Owner wallet accounts must be available or reserved accounts.');
     }
-    const repository = this.dataSource.getRepository(WalletLedgerAccount);
+    const repository = (manager ?? this.dataSource.manager).getRepository(WalletLedgerAccount);
     if (
       input.ownerType === 'system' &&
       !['clearing', 'fee', 'custody', 'revenue'].includes(input.accountType)

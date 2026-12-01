@@ -38,7 +38,8 @@ export const PAYOUT_TRANSITIONS: Record<
   created: new Set(['processing', 'payment_processed', 'failed', 'requires_review']),
   processing: new Set(['payment_processed', 'failed', 'requires_review', 'reversed']),
   payment_processed: new Set(['reversed']),
-  failed: new Set(),
+  // A late success for the same transfer is accepted on the item, so the attempt must follow.
+  failed: new Set(['payment_processed']),
   requires_review: new Set(['payment_processed', 'failed', 'reversed']),
   reversed: new Set(),
 };

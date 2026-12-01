@@ -42,6 +42,7 @@ maybe('recruitment moves and offers (real Postgres)', () => {
       ds.getRepository(RecruitmentOffer),
       candidateService as never,
       mailer as never,
+      pipeline,
     );
   });
   afterAll(async () => {

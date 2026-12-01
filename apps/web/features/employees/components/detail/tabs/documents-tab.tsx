@@ -107,7 +107,7 @@ export function DocumentsTab({ memberId, isSelf, isAdmin }: DocumentsTabProps) {
       if (!uploadName.trim()) throw new Error('Enter a document name');
       if (!tenantId) throw new Error('Tenant ID is required');
 
-      const { uploadUrl, fileName } = await requestDocumentUploadUrl(
+      const { uploadUrl, fileKey } = await requestDocumentUploadUrl(
         selectedFile.name,
         selectedFile.type || undefined,
         tenantId,
@@ -119,7 +119,7 @@ export function DocumentsTab({ memberId, isSelf, isAdmin }: DocumentsTabProps) {
         {
           name: uploadName.trim(),
           type: uploadType,
-          fileKey: fileName,
+          fileKey,
         },
         tenantId,
       );

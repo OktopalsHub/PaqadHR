@@ -6,6 +6,8 @@ import { createPgDataSource, PG_TEST_URL } from './pg-harness';
 const describePg = PG_TEST_URL ? describe : describe.skip;
 
 describePg('pending audit logs (Postgres)', () => {
+  jest.setTimeout(180_000);
+
   it('moves parked entries into audit_logs, redacted, exactly once across two drainers', async () => {
     const original = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';

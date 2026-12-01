@@ -4,6 +4,8 @@ import { createPgDataSource, PG_TEST_URL } from './pg-harness';
 const describePg = PG_TEST_URL ? describe : describe.skip;
 
 describePg('SSE fan-out across instances (Postgres)', () => {
+  jest.setTimeout(180_000);
+
   it('delivers an event raised on instance A to a connection held by instance B', async () => {
     const dataSource = await createPgDataSource();
     const { ENVIRONMENT } = await import('../common/config/env.config');

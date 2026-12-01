@@ -320,14 +320,17 @@ export class BridgeWalletWebhookService {
           },
         );
         funding.reversalTransactionId = reversal.id;
-        const available = await this.ledger.ensureAccount({
-          ownerType: virtualAccount.ownerType,
-          tenantId: virtualAccount.tenantId,
-          userId: virtualAccount.userId,
-          accountType: 'available',
-          currency: virtualAccount.destinationCurrency,
-          network: virtualAccount.network,
-        });
+        const available = await this.ledger.ensureAccount(
+          {
+            ownerType: virtualAccount.ownerType,
+            tenantId: virtualAccount.tenantId,
+            userId: virtualAccount.userId,
+            accountType: 'available',
+            currency: virtualAccount.destinationCurrency,
+            network: virtualAccount.network,
+          },
+          manager,
+        );
         const balance = await this.ledger.getBalanceInManager(
           manager,
           available.id,

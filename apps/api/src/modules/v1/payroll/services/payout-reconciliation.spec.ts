@@ -403,6 +403,18 @@ describe('PayoutReconciliation', () => {
     expect(result).toEqual({ checked: 1, updated: 0 });
   });
 
+  it('leaves a stale Bridge payout PROCESSING for Bridge reconciliation', async () => {
+    const { service, itemQueryBuilder, lifecycleNotify } = buildRequeryService([
+      stuckProcessingItem({ metadata: { bridgeWalletOperationId: 'op-1' } }),
+    ]);
+
+    const result = await service.requeryStuckPayouts();
+
+    expect(itemQueryBuilder.execute).not.toHaveBeenCalled();
+    expect(lifecycleNotify.onItemFailed).not.toHaveBeenCalled();
+    expect(result).toEqual({ checked: 1, updated: 0 });
+  });
+
   it('leaves a recent null-transaction PROCESSING item alone until the grace window elapses', async () => {
     const { service, itemQueryBuilder, lifecycleNotify } = buildRequeryService([
       stuckProcessingItem({ updatedAt: new Date(Date.now() - 2 * 60 * 1000) }),

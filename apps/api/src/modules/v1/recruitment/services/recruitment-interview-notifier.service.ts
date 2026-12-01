@@ -49,7 +49,7 @@ export class RecruitmentInterviewNotifier {
         }),
         this.tenants.findOne({
           where: { id: interview.tenantId },
-          select: { id: true, name: true },
+          select: { id: true, name: true, logoKey: true },
         }),
       ]);
       if (!candidate) return;

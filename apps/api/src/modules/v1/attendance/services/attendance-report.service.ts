@@ -192,7 +192,8 @@ export class AttendanceReportService {
     const rows = await this.attendanceRepo
       .createQueryBuilder('attendance')
       .select('attendance.status', 'status')
-      .addSelect('COUNT(*)', 'count')
+      // One employee can have several sessions in a day; count each employee-day once.
+      .addSelect('COUNT(DISTINCT (attendance.tenantMemberId, attendance.date))', 'count')
       .where('attendance.tenantId = :tenantId', { tenantId })
       .andWhere('attendance.date BETWEEN :startDate AND :endDate', { startDate, endDate })
       .groupBy('attendance.status')

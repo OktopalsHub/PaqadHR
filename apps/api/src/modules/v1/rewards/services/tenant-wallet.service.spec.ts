@@ -348,6 +348,9 @@ describe('TenantWalletTopupService', () => {
       }),
       manager,
       transaction: jest.fn(async (fn: (mgr: typeof manager) => Promise<unknown>) => fn(manager)),
+      query: jest.fn(async (sql: string) =>
+        sql.includes('INSERT') ? (lockAvailable ? [{ key: 'lease' }] : []) : [],
+      ),
     };
 
     const nombaApi = {

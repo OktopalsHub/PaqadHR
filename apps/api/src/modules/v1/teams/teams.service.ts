@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { FindOptionsWhere } from 'typeorm';
 
 import { ActivitiesService } from '../activities/services/activities.service';
@@ -37,6 +37,12 @@ export class TeamsService {
   }
   async createTeam(tenantId: string, memberId: string, dto: CreateTeamDto) {
     const { members, ...teamData } = dto;
+    if (members && members.length > 0) {
+      const valid = await this.tenantMembersService.filterTenantMemberIds(tenantId, members);
+      if (members.some((teamMemberId) => !valid.has(teamMemberId))) {
+        throw new BadRequestException('Every team member must belong to this workspace');
+      }
+    }
     const team = await this.teamsRepository.createTeam({
       ...teamData,
       tenantId,

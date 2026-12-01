@@ -42,3 +42,12 @@ test('dropping on the current stage is a no-op and skipping ahead is invalid', (
   assert.deepEqual(resolveStageDrop(stages, candidate, stages[3]), { type: 'invalid' });
   assert.deepEqual(resolveStageDrop(stages, candidate, stages[4]), { type: 'move' });
 });
+
+test('a stale stageId is ignored when its stage type no longer matches the status', () => {
+  const stages = [
+    { id: 's-interview', type: 'INTERVIEW' },
+    { id: 's-withdrawn', type: 'WITHDRAWN' },
+  ];
+  const candidate = { id: 'c', status: 'WITHDRAWN' as never, stageId: 's-interview' };
+  assert.equal(effectiveStageId(stages, candidate), 's-withdrawn');
+});

@@ -15,6 +15,16 @@ export class PayrollFundingOps {
   ) {}
 
   async fundAndPayPayroll(payrollRunId: string, tenantId: string, auditContext: AuditContext) {
+    await this.assertSupportedCurrencyMix(payrollRunId, tenantId);
+    return this.payrollFunding.fundAndPay(payrollRunId, tenantId, auditContext);
+  }
+
+  async fundScheduledPayroll(payrollRunId: string, tenantId: string, auditContext: AuditContext) {
+    await this.assertSupportedCurrencyMix(payrollRunId, tenantId);
+    return this.payrollFunding.fundScheduledPayroll(payrollRunId, tenantId, auditContext);
+  }
+
+  private async assertSupportedCurrencyMix(payrollRunId: string, tenantId: string): Promise<void> {
     const run = await this.payrollRunService.getPayrollRun(payrollRunId, tenantId);
     if (!run) throw new BadRequestException('Payroll run not found');
     const payableCurrencies = new Set(
@@ -31,7 +41,6 @@ export class PayrollFundingOps {
         'NGN payroll uses a separate Nomba checkout. Put NGN employees in an NGN-only payroll run.',
       );
     }
-    return this.payrollFunding.fundAndPay(payrollRunId, tenantId, auditContext);
   }
 
   async preflightPayrollFund(payrollRunId: string, tenantId: string) {

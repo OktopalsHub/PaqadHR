@@ -24,29 +24,30 @@ function build(overrides: { affected?: number; offer?: object } = {}) {
   );
   const candidates = {
     getCandidate: jest.fn().mockResolvedValue({ id: 'c1', status: CandidateStatus.OFFER }),
-    updateCandidateStatus: jest.fn().mockResolvedValue(undefined),
   };
+  const pipeline = { changeStatus: jest.fn().mockResolvedValue(undefined) };
   const mailer = { send: jest.fn().mockResolvedValue({ status: 'sent' }) };
   const service = new RecruitmentOfferService(
     offers as never,
     candidates as never,
     mailer as never,
+    pipeline as never,
   );
-  return { service, offers, candidates, mailer };
+  return { service, offers, candidates, mailer, pipeline };
 }
 
 describe('RecruitmentOfferService', () => {
   it('claims the offer before touching the candidate, so a second answer is a conflict', async () => {
-    const { service, candidates } = build({ affected: 0 });
+    const { service, pipeline } = build({ affected: 0 });
     await expect(service.respond('t', 'o1', 'm', 'ACCEPTED')).rejects.toBeInstanceOf(
       ConflictException,
     );
-    expect(candidates.updateCandidateStatus).not.toHaveBeenCalled();
+    expect(pipeline.changeStatus).not.toHaveBeenCalled();
   });
 
   it('puts the offer back to sent when the candidate update fails', async () => {
-    const { service, offers, candidates } = build();
-    candidates.updateCandidateStatus.mockRejectedValue(new Error('boom'));
+    const { service, offers, pipeline } = build();
+    pipeline.changeStatus.mockRejectedValue(new Error('boom'));
     await expect(service.respond('t', 'o1', 'm', 'ACCEPTED')).rejects.toThrow('boom');
     expect(offers.update).toHaveBeenLastCalledWith(
       { id: 'o1', tenantId: 't', status: 'ACCEPTED' },

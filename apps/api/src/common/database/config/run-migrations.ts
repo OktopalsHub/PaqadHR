@@ -1,6 +1,6 @@
 import { DataSource } from 'typeorm';
 
-import { dataSourceOptions } from './data-source';
+import { migrationDataSourceOptions } from './data-source';
 
 const MIGRATION_LOCK_KEY = 'paqadhr:migrations';
 
@@ -15,7 +15,7 @@ async function main(): Promise<void> {
   await lock.connect();
   await lock.query('SELECT pg_advisory_lock(hashtext($1))', [MIGRATION_LOCK_KEY]);
 
-  const dataSource = new DataSource({ ...dataSourceOptions, migrationsRun: false });
+  const dataSource = new DataSource({ ...migrationDataSourceOptions, migrationsRun: false });
   try {
     await dataSource.initialize();
     await dataSource.runMigrations({ transaction: 'all' });

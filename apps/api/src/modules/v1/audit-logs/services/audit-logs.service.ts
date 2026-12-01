@@ -16,6 +16,8 @@ import { redactAuditMetadata } from '../utils/redact-audit-metadata';
 const MAX_QUEUE_SIZE = 10_000;
 const MAX_ATTEMPTS = 5;
 const PENDING_BATCH = 100;
+/** A parked entry that still cannot be written after this many tries is dropped and logged. */
+const MAX_PENDING_ATTEMPTS = 5;
 
 @Injectable()
 export class AuditLogsService implements OnModuleInit, OnModuleDestroy {
@@ -62,7 +64,9 @@ export class AuditLogsService implements OnModuleInit, OnModuleDestroy {
   private async park(payload: CreateAuditLogPayload): Promise<void> {
     if (this.pendingRepository) {
       try {
-        await this.pendingRepository.save(this.pendingRepository.create({ payload }));
+        // Redacted here too: a failed insert must not leave raw secrets in the fallback table.
+        const safe = { ...payload, metadata: redactAuditMetadata(payload.metadata) };
+        await this.pendingRepository.save(this.pendingRepository.create({ payload: safe }));
         return;
       } catch {
         // fall through to the in-memory queue
@@ -72,6 +76,19 @@ export class AuditLogsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async drainPending(): Promise<void> {
+    if (!this.pendingRepository) return;
+    try {
+      await this.drainPendingBatch();
+    } catch (error) {
+      // One bad entry rolls the whole batch back, so retry the rows one at a time.
+      this.logger.warn(
+        `Pending audit batch failed, retrying entries individually: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      await this.drainPendingIndividually();
+    }
+  }
+
+  private async drainPendingBatch(): Promise<void> {
     const pending = this.pendingRepository;
     if (!pending) return;
     await pending.manager.transaction(async (manager) => {
@@ -87,6 +104,38 @@ export class AuditLogsService implements OnModuleInit, OnModuleDestroy {
       await manager.getRepository(AuditLog).save(rows.map((row) => this.toEntity(row.payload)));
       await manager.getRepository(PendingAuditLog).delete(rows.map((row) => row.id));
     });
+  }
+
+  private async drainPendingIndividually(): Promise<void> {
+    const pending = this.pendingRepository;
+    if (!pending) return;
+    const rows = await pending.find({ order: { createdAt: 'ASC' }, take: PENDING_BATCH });
+    for (const row of rows) {
+      try {
+        await pending.manager.transaction(async (manager) => {
+          const locked = await manager
+            .getRepository(PendingAuditLog)
+            .createQueryBuilder('p')
+            .setLock('pessimistic_write')
+            .setOnLocked('skip_locked')
+            .where('p.id = :id', { id: row.id })
+            .getOne();
+          if (!locked) return;
+          await manager.getRepository(AuditLog).save(this.toEntity(locked.payload));
+          await manager.getRepository(PendingAuditLog).delete(locked.id);
+        });
+      } catch (error) {
+        const attempts = row.attempts + 1;
+        if (attempts >= MAX_PENDING_ATTEMPTS) {
+          this.logger.error(
+            `Dropping pending audit entry ${row.id} after ${attempts} failed attempts: ${error instanceof Error ? error.message : String(error)}`,
+          );
+          await pending.delete(row.id).catch(() => undefined);
+        } else {
+          await pending.update(row.id, { attempts }).catch(() => undefined);
+        }
+      }
+    }
   }
 
   async onModuleDestroy(): Promise<void> {

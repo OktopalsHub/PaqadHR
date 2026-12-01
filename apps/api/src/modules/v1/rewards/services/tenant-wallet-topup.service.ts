@@ -353,19 +353,29 @@ export class TenantWalletTopupService {
   }
 
   /**
-   * Replenish a low wallet once. A transaction-scoped advisory lock keeps two debits that land
-   * together from each charging the saved card; the balance is re-read after the lock, so the
-   * second caller sees the first top-up and stops.
+   * Replenish a low wallet once. A short lease row stops two debits that land together from each
+   * charging the saved card. It holds no transaction or connection while the card is charged,
+   * and it expires on its own if this process dies. The balance is re-read after the lease, so
+   * the second caller sees the first top-up and stops.
    */
   async maybeAutoTopupAfterDebit(tenantId: string, actorMemberId: string): Promise<void> {
-    await this.dataSource.transaction(async (lockManager) => {
-      const [row] = await lockManager.query<{ locked: boolean }[]>(
-        'SELECT pg_try_advisory_xact_lock(hashtext($1)) AS locked',
-        [`wallet-auto-topup:${tenantId}`],
-      );
-      if (!row?.locked) return;
+    const leaseKey = `wallet-auto-topup:${tenantId}`;
+    const claimed = await this.dataSource.query<Array<{ key: string }>>(
+      `INSERT INTO rate_limit_counters (key, count, expires_at)
+       VALUES ($1, 1, now() + interval '2 minutes')
+       ON CONFLICT (key) DO UPDATE SET count = 1, expires_at = EXCLUDED.expires_at
+         WHERE rate_limit_counters.expires_at <= now()
+       RETURNING key`,
+      [leaseKey],
+    );
+    if (!claimed?.length) return;
+    try {
       await this.autoTopupIfLow(tenantId, actorMemberId);
-    });
+    } finally {
+      await this.dataSource
+        .query('DELETE FROM rate_limit_counters WHERE key = $1', [leaseKey])
+        .catch(() => undefined);
+    }
   }
 
   private async autoTopupIfLow(tenantId: string, actorMemberId: string): Promise<void> {

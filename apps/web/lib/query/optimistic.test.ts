@@ -50,3 +50,34 @@ test('applyOptimisticUpdate patches every matching query and rolls back exactly'
     'pending',
   );
 });
+
+test('a rollback does not erase a later edit to the same entry', async () => {
+  const client = new QueryClient();
+  client.setQueryData(
+    ['leaves', 't1'],
+    [
+      { id: 'a', status: 'pending' },
+      { id: 'b', status: 'pending' },
+    ],
+  );
+
+  const rollbackA = await applyOptimisticUpdate<{ id: string; status: string }[]>(
+    client,
+    ['leaves'],
+    (data) => patchListItem(data, 'a', { status: 'approved' }) as typeof data,
+  );
+  await applyOptimisticUpdate<{ id: string; status: string }[]>(
+    client,
+    ['leaves'],
+    (data) => patchListItem(data, 'b', { status: 'approved' }) as typeof data,
+  );
+
+  rollbackA();
+
+  // The entry was edited again after the first snapshot, so the first rollback leaves it alone
+  // (the refetch after the failed mutation settles brings it back in line with the server).
+  assert.equal(
+    client.getQueryData<{ id: string; status: string }[]>(['leaves', 't1'])?.[1]?.status,
+    'approved',
+  );
+});

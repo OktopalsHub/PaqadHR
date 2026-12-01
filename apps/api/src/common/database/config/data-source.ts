@@ -51,7 +51,14 @@ const AppDataSource = {
 } as DataSourceOptions;
 
 export const dataSourceOptions = AppDataSource;
-export default new DataSource(AppDataSource);
+
+/** Migrations hold DDL locks and build indexes, so they run without the request statement timeout. */
+export const migrationDataSourceOptions = {
+  ...AppDataSource,
+  extra: { ...AppDataSource.extra, statement_timeout: 0 },
+} as DataSourceOptions;
+
+export default new DataSource(migrationDataSourceOptions);
 
 export async function waitForDatabase(maxRetries = 30, retryIntervalMs = 1000): Promise<void> {
   const { Client } = await import('pg');

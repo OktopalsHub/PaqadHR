@@ -242,8 +242,6 @@ export class AuthCredentialService {
     user.metadata = metadata;
   }
 
-  private trackSignup(userId: string, attribution?: UserSignupAttribution): void {}
-
   async register(
     email: string,
     password: string,
@@ -269,7 +267,6 @@ export class AuthCredentialService {
         await this.stampConsentMetadata(user, attribution);
         const invitation = await this.processInviteToken(user, inviteToken, password);
         await this.emailVerificationService.sendEmailVerificationOtp(user, { isSignup: true });
-        this.trackSignup(user.id, attribution);
         return { user, invitation };
       }
       const [hashedPassword, countryCode] = await Promise.all([
@@ -296,7 +293,6 @@ export class AuthCredentialService {
       );
       const invitation = await this.processInviteToken(user, inviteToken, password);
       await this.emailVerificationService.sendEmailVerificationOtp(user, { isSignup: true });
-      this.trackSignup(user.id, attribution);
       return { user, invitation };
     } catch (error) {
       this.logger.error('Error during user registration:', error);

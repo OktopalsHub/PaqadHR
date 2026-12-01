@@ -42,6 +42,8 @@ export function wrapRecruitmentBody(
   });
 }
 
+const MAX_LISTED_TEMPLATES = 200;
+
 const TEMPLATE_COLUMNS = {
   id: true,
   name: true,
@@ -70,6 +72,7 @@ export class RecruitmentEmailTemplateService {
       where: { tenantId },
       select: TEMPLATE_COLUMNS,
       order: { createdAt: 'ASC' },
+      take: MAX_LISTED_TEMPLATES,
     });
   }
 

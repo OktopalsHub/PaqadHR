@@ -84,4 +84,61 @@ describe('AuditLogsService durability', () => {
     await service.queueAuditLog(entry(1));
     expect(service.queue).toHaveLength(1);
   });
+
+  it('redacts secrets before parking an entry in the pending table', async () => {
+    const repo = { create: jest.fn((v) => v), save: jest.fn().mockRejectedValue(new Error('x')) };
+    const pending = { create: jest.fn((v) => v), save: jest.fn().mockResolvedValue(undefined) };
+    const service = new AuditLogsService(repo as never, pending as never) as unknown as {
+      queueAuditLog(e: unknown): Promise<void>;
+    };
+    await service.queueAuditLog({
+      ...(entry(1) as object),
+      metadata: { password: 'hunter2', note: 'ok' },
+    });
+    const parked = pending.create.mock.calls[0][0].payload.metadata;
+    expect(JSON.stringify(parked)).not.toContain('hunter2');
+    expect(parked.note).toBe('ok');
+  });
+
+  it('isolates one bad pending entry and drops it after repeated failures', async () => {
+    const good = { id: 'good', attempts: 0, payload: entry(1) };
+    const bad = { id: 'bad', attempts: 4, payload: entry(2) };
+    const auditSave = jest.fn(async (e: { description?: string }) => {
+      if (e.description === 'e2') throw new Error('invalid');
+    });
+    const pendingRepoInTx = {
+      createQueryBuilder: () => {
+        let id = '';
+        const qb: Record<string, unknown> = {};
+        for (const m of ['setLock', 'setOnLocked']) qb[m] = () => qb;
+        qb.where = (_sql: string, params: { id: string }) => {
+          id = params.id;
+          return qb;
+        };
+        qb.getOne = async () => [good, bad].find((row) => row.id === id) ?? null;
+        return qb;
+      },
+      delete: jest.fn().mockResolvedValue(undefined),
+    };
+    const manager = {
+      getRepository: (entity: { name: string }) =>
+        entity.name === 'AuditLog' ? { save: auditSave } : pendingRepoInTx,
+      transaction: async (cb: (m: unknown) => unknown) => cb(manager),
+    };
+    const pending = {
+      manager,
+      find: jest.fn().mockResolvedValue([good, bad]),
+      delete: jest.fn().mockResolvedValue(undefined),
+      update: jest.fn().mockResolvedValue(undefined),
+    };
+    const repo = { create: jest.fn((v) => v), save: jest.fn() };
+    const service = new AuditLogsService(repo as never, pending as never) as unknown as {
+      drainPendingIndividually(): Promise<void>;
+    };
+
+    await service.drainPendingIndividually();
+
+    expect(pendingRepoInTx.delete).toHaveBeenCalledWith('good');
+    expect(pending.delete).toHaveBeenCalledWith('bad');
+  });
 });
