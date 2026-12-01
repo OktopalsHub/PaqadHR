@@ -184,19 +184,17 @@ export class BridgeApplyOps {
       );
       return;
     }
-    if (state === 'underfunded' && operation.kind === 'withdrawal') {
+    const reviewReason = this.reviewReasonFor(state, operation);
+    if (reviewReason) {
       operation.status = 'requires_review';
       operation.metadata = {
         ...(operation.metadata ?? {}),
         providerState: state,
         bridgeEventId: eventId,
-        reviewReason: 'Bridge fixed-output payout needs additional funds.',
+        reviewReason: reviewReason.reason,
       };
       await this.operations.save(operation);
-      await this.helper.markBankPayoutForReview(
-        operation,
-        'Bridge FX rate moved beyond the funded buffer; bank payout requires reconciliation.',
-      );
+      await this.helper.markBankPayoutForReview(operation, reviewReason.message);
       return;
     }
     if (FAILED_TRANSFER_STATES.has(state)) {
@@ -227,6 +225,24 @@ export class BridgeApplyOps {
       );
       await this.helper.transitionPayoutAttemptForOperation(operation, 'failed', transferId);
     }
+  }
+
+  /** Bridge states where money may be stuck, so a person decides instead of the reservation being released. */
+  private reviewReasonFor(state: string, operation: WalletOperation) {
+    if (state === 'underfunded' && operation.kind === 'withdrawal') {
+      return {
+        reason: 'Bridge fixed-output payout needs additional funds.',
+        message:
+          'Bridge FX rate moved beyond the funded buffer; bank payout requires reconciliation.',
+      };
+    }
+    if (state === 'refund_failed' || state === 'missing_return_policy') {
+      return {
+        reason: `Bridge reported ${state}; the funds may not have returned.`,
+        message: `Bridge could not return the funds (${state}); payout requires reconciliation.`,
+      };
+    }
+    return null;
   }
 
   async startBankWithdrawal(parent: WalletOperation, allowRetry = false): Promise<void> {
