@@ -16,7 +16,13 @@ export class PayrollFeeService {
   async getPayrollFeePercentage(tenantId: string): Promise<number> {
     const subscription = await this.subscriptionsService.getTenantSubscription(tenantId);
     const fromPrice = subscription?.planPrice?.regionalConfig?.payrollFeePercentage;
-    const feePercentage = fromPrice == null ? 3 : Number(fromPrice);
+    // No default: charging a guessed percentage would over- or under-bill the workspace.
+    if (fromPrice == null) {
+      throw new ServiceUnavailableException(
+        'No payroll fee is set on the active plan. Contact support before running payroll.',
+      );
+    }
+    const feePercentage = Number(fromPrice);
     if (!Number.isFinite(feePercentage) || feePercentage < 0 || feePercentage > 100) {
       throw new ServiceUnavailableException('The payroll fee on the active plan is invalid.');
     }

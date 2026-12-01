@@ -183,7 +183,7 @@ export class PlansService {
       overagePrice: breakdown.overagePrice,
       totalPrice: breakdown.totalPrice,
       currency: planPrice.currency,
-      payrollFeePercentage: planPrice.config.payrollFeePercentage ?? 3,
+      payrollFeePercentage: planPrice.config.payrollFeePercentage,
       breakdown,
     };
   }

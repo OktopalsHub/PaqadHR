@@ -1,4 +1,7 @@
-import { resolvePayrollPayoutConversion } from './payroll-payout-conversion.util';
+import {
+  resolvePayrollPayoutConversion,
+  roundToPayoutCurrency,
+} from './payroll-payout-conversion.util';
 
 type FiatExchangeConvert = {
   convert: (amount: number, from: string, to: string) => Promise<number>;
@@ -45,5 +48,21 @@ describe('resolvePayrollPayoutConversion', () => {
     expect(result.fxAtPayout).toBe(false);
     expect(result.paymentAmount).toBe(65);
     expect(result.exchangeRate).toBeCloseTo(0.65);
+  });
+});
+
+describe('payout rounding', () => {
+  it('rounds fiat to cents and stablecoins to six decimals', () => {
+    expect(roundToPayoutCurrency(123.456789123, 'EUR')).toBe(123.46);
+    expect(roundToPayoutCurrency(123.4567894, 'USDC')).toBe(123.456789);
+    expect(roundToPayoutCurrency(1.005, 'GBP')).toBe(1.01);
+  });
+
+  it('converts at the quoted rate and pays the rounded amount', async () => {
+    const result = await resolvePayrollPayoutConversion(1000, 'USD', 'EUR', {
+      convert: async () => 921.23456789,
+    });
+    expect(result.paymentAmount).toBe(921.23);
+    expect(result.exchangeRate).toBeCloseTo(0.92123456789, 10);
   });
 });
