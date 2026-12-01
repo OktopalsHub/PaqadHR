@@ -132,8 +132,12 @@ export class TenantMembersService {
     return this.readService.checkUserTenantMembership(userId, tenantId);
   }
 
-  async findUserTenantMembership(userId: string, tenantId: string): Promise<TenantMember | null> {
-    return this.readService.findUserTenantMembership(userId, tenantId);
+  async findUserTenantMembership(
+    userId: string,
+    tenantId: string,
+    columns?: (keyof TenantMember)[],
+  ): Promise<TenantMember | null> {
+    return this.readService.findUserTenantMembership(userId, tenantId, columns);
   }
 
   async findTenantMemberUserIds(tenantId: string, userIds: string[]): Promise<Set<string>> {

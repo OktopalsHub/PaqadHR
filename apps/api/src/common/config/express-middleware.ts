@@ -7,6 +7,11 @@ import morgan from 'morgan';
 import passport from 'passport';
 
 import { correlationIdMiddleware } from '../observability/correlation-id.middleware';
+import {
+  REQUEST_PROFILING_ENABLED,
+  requestProfilerMiddleware,
+  startProfileReportWriter,
+} from '../observability/request-profiler';
 import { csrfOriginMiddleware } from './csrf-origin.middleware';
 import { isTrustedOrigin, resolveTrustedOrigins } from './trusted-origins';
 
@@ -14,6 +19,10 @@ type RequestWithRawBody = Request & { rawBody?: Buffer };
 
 export const configureMiddleware = (app: NestExpressApplication) => {
   app.use(correlationIdMiddleware);
+  if (REQUEST_PROFILING_ENABLED && process.env.NODE_ENV !== 'production') {
+    app.use(requestProfilerMiddleware);
+    startProfileReportWriter();
+  }
   app.use(cookieParser());
   if (process.env.NODE_ENV !== 'production') {
     app.use(morgan('dev'));

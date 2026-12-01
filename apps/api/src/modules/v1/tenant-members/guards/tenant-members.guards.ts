@@ -64,6 +64,7 @@ export class TenantMemberGuard implements CanActivate {
       reused?.tenant ??
       (await this.tenantRepository.findOne({
         where: { id: tenantId },
+        select: { id: true, slug: true, name: true, isActive: true },
       }));
     if (!tenant) {
       throw new NotFoundException('Tenant not found');
@@ -71,7 +72,7 @@ export class TenantMemberGuard implements CanActivate {
 
     const member = reused
       ? { id: reused.memberId, role: reused.role }
-      : await this.tenantMemberService.findUserTenantMembership(userId, tenantId);
+      : await this.tenantMemberService.findUserTenantMembership(userId, tenantId, ['id', 'role']);
     if (!member) {
       throw new ForbiddenException('You are not a member of this tenant');
     }

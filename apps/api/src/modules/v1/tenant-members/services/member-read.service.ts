@@ -57,8 +57,12 @@ export class MemberReadService {
     return this.checkUserTenantMembership(userId, tenantId);
   }
 
-  async findUserTenantMembership(userId: string, tenantId: string): Promise<TenantMember | null> {
-    return this.tenantMemberRepository.findMembershipByUserAndTenant(userId, tenantId);
+  async findUserTenantMembership(
+    userId: string,
+    tenantId: string,
+    columns?: (keyof TenantMember)[],
+  ): Promise<TenantMember | null> {
+    return this.tenantMemberRepository.findMembershipByUserAndTenant(userId, tenantId, columns);
   }
 
   async getTenantMember(id: string, tenantId: string): Promise<TenantMember> {

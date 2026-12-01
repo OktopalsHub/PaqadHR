@@ -42,6 +42,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     if (payload.sid) {
       const hashedToken = hashSessionToken(payload.sid);
       const session = await this.sessionRepository.findOne({
+        select: { id: true, token: true, userId: true, expiresAt: true },
         where: [
           { token: hashedToken, userId: payload.sub },
           { token: payload.sid, userId: payload.sub },

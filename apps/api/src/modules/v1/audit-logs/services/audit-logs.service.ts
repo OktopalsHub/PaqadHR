@@ -1,12 +1,21 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+  Optional,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import type { CreateAuditLogPayload } from '../../../../common/interfaces/create-audit-log-payload.interface';
 import { AuditLog } from '../entities/audit-log.entity';
+import { PendingAuditLog } from '../entities/pending-audit-log.entity';
+import { redactAuditMetadata } from '../utils/redact-audit-metadata';
 
 const MAX_QUEUE_SIZE = 10_000;
 const MAX_ATTEMPTS = 5;
+const PENDING_BATCH = 100;
 
 @Injectable()
 export class AuditLogsService implements OnModuleInit, OnModuleDestroy {
@@ -21,6 +30,9 @@ export class AuditLogsService implements OnModuleInit, OnModuleDestroy {
   constructor(
     @InjectRepository(AuditLog)
     private readonly auditLogRepository: Repository<AuditLog>,
+    @Optional()
+    @InjectRepository(PendingAuditLog)
+    private readonly pendingRepository?: Repository<PendingAuditLog>,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -42,8 +54,39 @@ export class AuditLogsService implements OnModuleInit, OnModuleDestroy {
       this.logger.error(
         `Failed to persist audit log, queued for retry: ${error instanceof Error ? error.message : String(error)}`,
       );
-      this.enqueue(payload);
+      await this.park(payload);
     }
+  }
+
+  /** Durable fallback first (survives a crash); memory only if that write fails too. */
+  private async park(payload: CreateAuditLogPayload): Promise<void> {
+    if (this.pendingRepository) {
+      try {
+        await this.pendingRepository.save(this.pendingRepository.create({ payload }));
+        return;
+      } catch {
+        // fall through to the in-memory queue
+      }
+    }
+    this.enqueue(payload);
+  }
+
+  private async drainPending(): Promise<void> {
+    const pending = this.pendingRepository;
+    if (!pending) return;
+    await pending.manager.transaction(async (manager) => {
+      const rows = await manager
+        .getRepository(PendingAuditLog)
+        .createQueryBuilder('p')
+        .setLock('pessimistic_write')
+        .setOnLocked('skip_locked')
+        .orderBy('p.created_at', 'ASC')
+        .limit(PENDING_BATCH)
+        .getMany();
+      if (rows.length === 0) return;
+      await manager.getRepository(AuditLog).save(rows.map((row) => this.toEntity(row.payload)));
+      await manager.getRepository(PendingAuditLog).delete(rows.map((row) => row.id));
+    });
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -66,7 +109,7 @@ export class AuditLogsService implements OnModuleInit, OnModuleDestroy {
       userId: entry.userId ?? null,
       ipAddress: entry.ipAddress ?? null,
       userAgent: entry.userAgent ?? null,
-      metadata: entry.metadata ?? null,
+      metadata: redactAuditMetadata(entry.metadata),
     });
   }
 
@@ -82,6 +125,11 @@ export class AuditLogsService implements OnModuleInit, OnModuleDestroy {
     if (this.draining) return;
     this.draining = true;
     try {
+      await this.drainPending().catch((error: unknown) =>
+        this.logger.error(
+          `Failed to drain pending audit logs: ${error instanceof Error ? error.message : String(error)}`,
+        ),
+      );
       while (this.queue.length > 0) {
         const batch = this.queue.splice(0, 25);
         try {

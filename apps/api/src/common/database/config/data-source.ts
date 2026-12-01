@@ -2,6 +2,7 @@ import * as dotenv from 'dotenv';
 import { DataSource, type DataSourceOptions } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 
+import { profilingLogger, REQUEST_PROFILING_ENABLED } from '../../observability/request-profiler';
 import * as Entities from '../entities';
 import * as Migrations from '../migrations';
 
@@ -35,7 +36,15 @@ const AppDataSource = {
   autoLoadEntities: true,
   entities: Object.values(Entities).filter((entity) => typeof entity === 'function'),
   migrations: Object.values(Migrations).filter((migration) => typeof migration === 'function'),
-  logging: process.env.NODE_ENV === 'production' ? false : ['error', 'warn'],
+  logging:
+    REQUEST_PROFILING_ENABLED && process.env.NODE_ENV !== 'production'
+      ? 'all'
+      : process.env.NODE_ENV === 'production'
+        ? false
+        : ['error', 'warn'],
+  ...(REQUEST_PROFILING_ENABLED && process.env.NODE_ENV !== 'production'
+    ? { logger: profilingLogger }
+    : {}),
   migrationsRun: true,
   migrationsTransactionMode: 'all',
   namingStrategy: new SnakeNamingStrategy(),

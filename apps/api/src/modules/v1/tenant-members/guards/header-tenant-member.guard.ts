@@ -39,6 +39,7 @@ export class HeaderTenantMemberGuard implements CanActivate {
 
     const tenant = await this.tenantRepository.findOne({
       where: { id: tenantId },
+      select: { id: true, slug: true, name: true, isActive: true },
     });
     if (!tenant) {
       throw new NotFoundException('Tenant not found');
