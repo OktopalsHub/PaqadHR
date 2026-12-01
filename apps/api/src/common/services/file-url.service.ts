@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { ENVIRONMENT } from '../config/env.config';
+import { readStorageConfig } from '../config/storage.config';
 import { FileUploadLocation } from '../enums/file-upload-location.enum';
 import type { FileUrlOptions } from '../interfaces/file-url-options.interface';
 import type { FileUrlResponse } from '../interfaces/file-url-response.interface';
@@ -10,24 +10,12 @@ export class FileUrlService {
   private readonly logger = new Logger(FileUrlService.name);
   private readonly publicUrl: string | null;
   constructor() {
-    const { R2 } = ENVIRONMENT;
-    const customDomain = R2.CUSTOM_DOMAIN?.trim();
-    const publicId = R2.PUBLIC_ID?.trim();
-    if (customDomain) {
-      this.publicUrl =
-        customDomain.startsWith('http://') || customDomain.startsWith('https://')
-          ? customDomain
-          : `https://${customDomain}`;
-    } else if (publicId) {
-      this.publicUrl = `https://pub-${publicId}.r2.dev`;
-    } else {
-      this.publicUrl = null;
-    }
+    this.publicUrl = readStorageConfig().publicBaseUrl;
   }
   generateFileUrl(options: FileUrlOptions): string | null {
     const { tenantId, location, fileName } = options;
     if (!this.publicUrl) {
-      this.logger.warn('Public URL not configured for R2');
+      this.logger.warn('Public storage URL not configured');
       return null;
     }
     if (!fileName) {

@@ -9,65 +9,43 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 
-import { ENVIRONMENT } from '../config/env.config';
+import { missingStorageSettings, readStorageConfig } from '../config/storage.config';
 import type { FileUploadLocation } from '../enums/file-upload-location.enum';
 import type { FileInfo } from '../interfaces/file-info.interface';
 import type { FileUploadOptions } from '../interfaces/file-upload-options.interface';
 import type { PresignedUrlOptions } from '../interfaces/presigned-url-options.interface';
 
 @Injectable()
-export class CloudflareR2Service {
-  private readonly logger = new Logger(CloudflareR2Service.name);
+export class ObjectStorageService {
+  private readonly logger = new Logger(ObjectStorageService.name);
   private s3Client: S3Client | null = null;
   private readonly bucketName: string;
-  private readonly publicId: string | null;
-  private readonly customDomain: string | null;
   private readonly publicUrl: string | null;
   private readonly presignedUrlExpires = 3600;
   constructor() {
-    const { R2 } = ENVIRONMENT;
-    const accountId = R2.ACCOUNT_ID;
-    const publicId = R2.PUBLIC_ID?.trim();
-    const customDomain = R2.CUSTOM_DOMAIN?.trim();
-    const accessKeyId = R2.ACCESS_KEY_ID;
-    const secretAccessKey = R2.SECRET_ACCESS_KEY;
-    this.bucketName = R2.BUCKET_NAME;
-    this.publicId = publicId || null;
-    this.customDomain = customDomain || null;
-    if (this.customDomain) {
-      this.publicUrl =
-        this.customDomain.startsWith('http://') || this.customDomain.startsWith('https://')
-          ? this.customDomain
-          : `https://${this.customDomain}`;
-    } else if (this.publicId) {
-      this.publicUrl = `https://pub-${this.publicId}.r2.dev`;
-    } else {
-      this.publicUrl = null;
-      this.logger.warn(
-        'No custom domain or public ID configured. Public URLs will not be available.',
-      );
-    }
-    const missingR2 = !accountId || !accessKeyId || !secretAccessKey || !this.bucketName;
-    if (missingR2) {
+    const config = readStorageConfig();
+    const missing = missingStorageSettings();
+    if (missing.length > 0) {
       throw new BadRequestException(
-        'Missing required Cloudflare R2 configuration (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME)',
+        `Missing required storage configuration (${missing.join(', ')})`,
       );
     }
-    const endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
+    this.bucketName = config.bucketName;
+    this.publicUrl = config.publicBaseUrl;
+    if (!this.publicUrl) {
+      this.logger.warn('No public base URL configured. Public URLs will not be available.');
+    }
     this.s3Client = new S3Client({
-      region: 'auto',
-      endpoint,
-      credentials: {
-        accessKeyId,
-        secretAccessKey,
-      },
+      region: config.region,
+      endpoint: config.endpoint,
+      credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
       forcePathStyle: true,
     });
   }
   private getClient(): S3Client {
     if (!this.s3Client) {
       throw new BadRequestException(
-        'Cloudflare R2 is not configured. File storage is unavailable.',
+        'Object storage is not configured. File storage is unavailable.',
       );
     }
     return this.s3Client;

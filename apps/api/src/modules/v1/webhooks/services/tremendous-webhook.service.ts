@@ -3,8 +3,8 @@ import { DataSource } from 'typeorm';
 
 import { isAllowedTremendousUrl } from '../../../../common/config/tremendous-webhook.util';
 import { EmailTemplateService } from '../../notifications/services/email-template.service';
+import { EmailService } from '../../notifications/services/email.service';
 import { NotificationHelperService } from '../../notifications/services/notification-helper.service';
-import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
 import { RewardRedemption } from '../../rewards/entities/reward-redemption.entity';
 import { ClaimBillingService } from '../../rewards/services/claim-billing.service';
 import type { ClaimInput } from '../../rewards/services/claim-verification.service';
@@ -46,7 +46,7 @@ export class TremendousWebhookService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly emailTemplateService: EmailTemplateService,
-    private readonly emailService: ZeptomailEmailService,
+    private readonly emailService: EmailService,
     private readonly notificationHelper: NotificationHelperService,
     private readonly claimBillingService: ClaimBillingService,
   ) {}

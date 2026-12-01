@@ -2,8 +2,8 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { TenantMemberRole } from 'src/common/enums/tenant-member.enum';
 import type { AuditContext } from 'src/common/interfaces/audit-context.interface';
 
+import { EmailService } from '../../notifications/services/email.service';
 import { NotificationHelperService } from '../../notifications/services/notification-helper.service';
-import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
 import { escapeHtml } from '../../notifications/templates/brand';
 import { TenantMembersService } from '../../tenant-members/tenant-members.service';
 import type { PayrollItem } from '../entities/payroll-item.entity';
@@ -29,7 +29,7 @@ export class PayrollLifecycleNotifyService {
     private readonly tenantMembersService: TenantMembersService,
     @Optional() private readonly notifications?: NotificationHelperService,
     @Optional() private readonly payrollExportService?: PayrollExportService,
-    @Optional() private readonly emailService?: ZeptomailEmailService,
+    @Optional() private readonly emailService?: EmailService,
   ) {}
 
   async notifyPaymentSetup(input: {

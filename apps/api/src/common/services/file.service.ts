@@ -2,12 +2,11 @@ import * as path from 'node:path';
 
 import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 
-import { ENVIRONMENT } from '../config/env.config';
+import { readStorageConfig } from '../config/storage.config';
 import { FileUploadLocation } from '../enums/file-upload-location.enum';
 import type { FileUrlResponse } from '../interfaces/file-url-response.interface';
 import type { GenerateUploadUrlRequest } from '../interfaces/generate-upload-url-request.interface';
 import type { GenerateUploadUrlResponse } from '../interfaces/generate-upload-url-response.interface';
-import { CloudflareR2Service } from './cloudflare-r2.service';
 import {
   buildFileKey,
   getFileContentType,
@@ -21,26 +20,15 @@ import {
   FILE_SIZE_LIMITS,
   isPublicUploadLocation,
 } from './file-upload';
+import { ObjectStorageService } from './object-storage.service';
 
 @Injectable()
 export class FileService {
   private readonly logger = new Logger(FileService.name);
   private readonly defaultExpiresIn = 3600;
   private readonly publicUrl: string | null;
-  constructor(private readonly r2Service: CloudflareR2Service) {
-    const { R2 } = ENVIRONMENT;
-    const customDomain = R2.CUSTOM_DOMAIN?.trim();
-    const publicId = R2.PUBLIC_ID?.trim();
-    if (customDomain) {
-      this.publicUrl =
-        customDomain.startsWith('http://') || customDomain.startsWith('https://')
-          ? customDomain
-          : `https://${customDomain}`;
-    } else if (publicId) {
-      this.publicUrl = `https://pub-${publicId}.r2.dev`;
-    } else {
-      this.publicUrl = null;
-    }
+  constructor(private readonly r2Service: ObjectStorageService) {
+    this.publicUrl = readStorageConfig().publicBaseUrl;
   }
   async generateUploadUrl(request: GenerateUploadUrlRequest): Promise<GenerateUploadUrlResponse> {
     const { tenantId, location, originalName, contentType, contentLength, expiresIn } = request;
@@ -95,7 +83,7 @@ export class FileService {
     fileName: string,
   ): string | null {
     if (!this.publicUrl) {
-      this.logger.warn('Public URL not configured for R2');
+      this.logger.warn('Public storage URL not configured');
       return null;
     }
     const filePath = `tenants/${tenantId}/${location}/${fileName}`;

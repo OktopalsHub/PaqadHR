@@ -7,7 +7,7 @@ import { RateLimitService } from 'src/common/services/rate-limit.service';
 import { PasswordService, StringUtility, logOtpForLocalDevelopment } from 'src/common/utils';
 import { In, Repository } from 'typeorm';
 
-import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
+import { EmailService } from '../../notifications/services/email.service';
 import type { User } from '../../users/entities/user.entity';
 import { UserRepository } from '../../users/repositories/users.repository';
 import { Verification } from '../entities/verification.entity';
@@ -23,7 +23,7 @@ export class AuthEmailVerificationService {
     @InjectRepository(Verification)
     private readonly verificationRepository: Repository<Verification>,
     private readonly rateLimitService: RateLimitService,
-    private readonly zeptomailEmailService: ZeptomailEmailService,
+    private readonly emailService: EmailService,
     private readonly productAnalytics: ProductAnalyticsService,
   ) {}
 
@@ -65,14 +65,10 @@ export class AuthEmailVerificationService {
     // successful so the user can request a replacement code after an email
     // provider outage — but the failure must be logged either way.
     try {
-      const result = await this.zeptomailEmailService.sendTemplateEmail(
-        user.email,
-        'otp-verification',
-        {
-          code,
-          purposeLabel: 'verifying your email address',
-        },
-      );
+      const result = await this.emailService.sendTemplateEmail(user.email, 'otp-verification', {
+        code,
+        purposeLabel: 'verifying your email address',
+      });
       if (!result?.success) {
         this.logger.error(
           `Failed to send email verification code: ${result?.error ?? 'unknown error'}`,

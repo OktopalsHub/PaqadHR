@@ -14,7 +14,7 @@ import { In } from 'typeorm';
 import { UserRole } from '../../../common/enums';
 import { AuditLogsService } from '../audit-logs/services/audit-logs.service';
 import { InvitationsService } from '../invitations/invitations.service';
-import { ZeptomailEmailService } from '../notifications/services/zeptomail-email.service';
+import { EmailService } from '../notifications/services/email.service';
 import { TenantMembersService } from '../tenant-members/tenant-members.service';
 import { TenantsService } from '../tenants/tenants.service';
 import type { User } from '../users/entities/user.entity';
@@ -40,7 +40,7 @@ describe('AuthService', () => {
     delete: jest.Mock;
   };
   let auditLogsService: jest.Mocked<Pick<AuditLogsService, 'queueAuditLog'>>;
-  let zeptomailEmailService: { sendTemplateEmail: jest.Mock };
+  let emailService: { sendTemplateEmail: jest.Mock };
   let verificationRepository: {
     create: jest.Mock;
     save: jest.Mock;
@@ -124,10 +124,10 @@ describe('AuthService', () => {
       isLocked: jest.fn().mockReturnValue(false),
     };
     rateLimitService = mockRateLimitService;
-    const mockZeptomailEmailService = {
+    const mockEmailService = {
       sendTemplateEmail: jest.fn().mockResolvedValue({ success: true }),
     };
-    zeptomailEmailService = mockZeptomailEmailService;
+    emailService = mockEmailService;
     verificationRepository = mockVerificationRepository;
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -153,7 +153,7 @@ describe('AuthService', () => {
         },
         { provide: AuditLogsService, useValue: mockAuditLogsService },
         { provide: RateLimitService, useValue: mockRateLimitService },
-        { provide: ZeptomailEmailService, useValue: mockZeptomailEmailService },
+        { provide: EmailService, useValue: mockEmailService },
         {
           provide: ProductAnalyticsService,
           useValue: { capture: jest.fn(), identify: jest.fn(), buildDistinctId: jest.fn() },
@@ -408,7 +408,7 @@ describe('AuthService', () => {
 
       expect(result).toEqual({ message: 'If email exists, a reset link was sent' });
       expect(result).not.toHaveProperty('resetToken');
-      expect(zeptomailEmailService.sendTemplateEmail).not.toHaveBeenCalled();
+      expect(emailService.sendTemplateEmail).not.toHaveBeenCalled();
     });
 
     it('sends password-reset email when user exists', async () => {
@@ -421,7 +421,7 @@ describe('AuthService', () => {
       const result = await authService.forgotPassword('test@example.com');
 
       expect(result).not.toHaveProperty('resetToken');
-      expect(zeptomailEmailService.sendTemplateEmail).toHaveBeenCalledWith(
+      expect(emailService.sendTemplateEmail).toHaveBeenCalledWith(
         'test@example.com',
         'password-reset',
         expect.objectContaining({
@@ -642,7 +642,7 @@ describe('AuthService', () => {
       const user = { id: 'user-1', email: 'test@example.com' } as User;
       verificationRepository.create.mockImplementation((data) => data);
       // The real service reports provider failure in its result; it does not throw.
-      zeptomailEmailService.sendTemplateEmail.mockResolvedValue({
+      emailService.sendTemplateEmail.mockResolvedValue({
         success: false,
         error: 'Zeptomail API key not configured',
       });
@@ -650,7 +650,7 @@ describe('AuthService', () => {
       await expect(authService.sendEmailVerificationOtp(user)).resolves.toBeUndefined();
 
       expect(verificationRepository.save).toHaveBeenCalled();
-      expect(zeptomailEmailService.sendTemplateEmail).toHaveBeenCalledWith(
+      expect(emailService.sendTemplateEmail).toHaveBeenCalledWith(
         'test@example.com',
         'otp-verification',
         expect.objectContaining({ purposeLabel: 'verifying your email address' }),
@@ -660,7 +660,7 @@ describe('AuthService', () => {
     it('also survives an unexpected throw from the email service', async () => {
       const user = { id: 'user-1', email: 'test@example.com' } as User;
       verificationRepository.create.mockImplementation((data) => data);
-      zeptomailEmailService.sendTemplateEmail.mockRejectedValue(new Error('provider down'));
+      emailService.sendTemplateEmail.mockRejectedValue(new Error('provider down'));
 
       await expect(authService.sendEmailVerificationOtp(user)).resolves.toBeUndefined();
 
@@ -670,7 +670,7 @@ describe('AuthService', () => {
     it('reports failure instead of success when the OTP email is not delivered', async () => {
       const user = { id: 'user-1', email: 'test@example.com' } as User;
       verificationRepository.create.mockImplementation((data) => data);
-      zeptomailEmailService.sendTemplateEmail.mockResolvedValue({
+      emailService.sendTemplateEmail.mockResolvedValue({
         success: false,
         error: 'Zeptomail API key not configured',
       });
@@ -734,7 +734,7 @@ describe('AuthService', () => {
       verificationRepository.delete.mockResolvedValue(undefined);
       // Provider failure arrives as a result, not a throw, and must not leak
       // whether the address is registered.
-      zeptomailEmailService.sendTemplateEmail.mockResolvedValue({
+      emailService.sendTemplateEmail.mockResolvedValue({
         success: false,
         error: 'Zeptomail API key not configured',
       });
@@ -750,7 +750,7 @@ describe('AuthService', () => {
       verificationRepository.create.mockImplementation((data) => data);
       verificationRepository.save.mockResolvedValue(undefined);
       verificationRepository.delete.mockResolvedValue(undefined);
-      zeptomailEmailService.sendTemplateEmail.mockRejectedValue(new Error('provider down'));
+      emailService.sendTemplateEmail.mockRejectedValue(new Error('provider down'));
 
       const result = await authService.forgotPassword('test@example.com');
 
@@ -910,7 +910,7 @@ describe('AuthService', () => {
           { provide: AuditLogsService, useValue: auditLogsService },
           { provide: RateLimitService, useValue: rateLimitService },
           {
-            provide: ZeptomailEmailService,
+            provide: EmailService,
             useValue: { sendTemplateEmail: jest.fn().mockResolvedValue({ success: true }) },
           },
           {

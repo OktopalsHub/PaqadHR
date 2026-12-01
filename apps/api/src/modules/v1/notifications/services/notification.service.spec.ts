@@ -8,10 +8,10 @@ import { ActivitiesService } from '../../activities/services/activities.service'
 import { TenantMembersService } from '../../tenant-members/tenant-members.service';
 import { NotificationPreference } from '../entities/notification-preference.entity';
 import { Notification } from '../entities/notification.entity';
+import { EmailService } from './email.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationService } from './notification.service';
 import { SSENotificationService } from './sse-notification.service';
-import { ZeptomailEmailService } from './zeptomail-email.service';
 
 describe('NotificationService', () => {
   let service: NotificationService;
@@ -39,7 +39,7 @@ describe('NotificationService', () => {
         NotificationService,
         { provide: getRepositoryToken(Notification), useValue: notificationRepository },
         { provide: getRepositoryToken(NotificationPreference), useValue: {} },
-        { provide: ZeptomailEmailService, useValue: { sendEmail: jest.fn() } },
+        { provide: EmailService, useValue: { sendEmail: jest.fn() } },
         { provide: SSENotificationService, useValue: { sendToUser: jest.fn() } },
         { provide: TenantMembersService, useValue: tenantMembersService },
         { provide: ActivitiesService, useValue: { recordActivity: jest.fn() } },

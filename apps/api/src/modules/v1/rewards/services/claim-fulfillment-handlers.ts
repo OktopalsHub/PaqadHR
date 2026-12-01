@@ -5,7 +5,7 @@ import { TremendousApiService } from 'src/common/services/tremendous-api.service
 import { DataSource } from 'typeorm';
 
 import { EmailTemplateService } from '../../notifications/services/email-template.service';
-import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
+import { EmailService } from '../../notifications/services/email.service';
 import { TenantMember } from '../../tenant-members/entities/tenant-member.entity';
 import { Tenant } from '../../tenants/entities/tenant.entity';
 import { CustomReward } from '../entities/custom-reward.entity';
@@ -20,7 +20,7 @@ export async function fulfillTremendous(
   tremendousApi: TremendousApiService,
   catalogService: RewardsCatalogService,
   emailTemplateService: EmailTemplateService,
-  emailService: ZeptomailEmailService,
+  emailService: EmailService,
   redemption: RewardRedemption,
   input: ClaimInput,
 ): Promise<void> {

@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { AuditAction, AuditSeverity, AuditStatus } from 'src/common/enums/audit-action.enum';
 import { FileUploadLocation } from 'src/common/enums/file-upload-location.enum';
-import { CloudflareR2Service } from 'src/common/services/cloudflare-r2.service';
 import { FileService } from 'src/common/services/file.service';
 import { ManagerAccessService } from 'src/common/services/manager-access.service';
+import { ObjectStorageService } from 'src/common/services/object-storage.service';
 
 import { DocumentAccessLevel } from '../../../common/enums/document-access-level.enum';
 import type { DocumentCategory } from '../../../common/enums/document-category.enum';
@@ -20,7 +20,7 @@ export class DocumentUploadService {
 
   constructor(
     private readonly documentRepository: DocumentRepository,
-    private readonly r2Service: CloudflareR2Service,
+    private readonly r2Service: ObjectStorageService,
     private readonly fileService: FileService,
     private readonly auditLogsService: AuditLogsService,
     private readonly managerAccessService: ManagerAccessService,
