@@ -16,6 +16,7 @@ import { RateLimitGuard } from './common/guards/rate-limit.guard';
 import { TenantMemberGuard } from './common/guards/tenant-member.guard';
 import { TenantGuard } from './common/guards/tenant.guard';
 import { IntegrationModule } from './common/integrations/integrations.module';
+import { SERIALIZER_PROVIDER } from './common/interceptors/serializer.provider';
 import { EncryptionModule } from './common/modules/encryption.module';
 import { ManagerAccessModule } from './common/modules/manager-access.module';
 import { RateLimitModule } from './common/modules/rate-limit.module';
@@ -140,6 +141,7 @@ import { WebhooksModule } from './modules/v1/webhooks/webhooks.module';
       provide: APP_GUARD,
       useClass: FeatureAccessGuard,
     },
+    SERIALIZER_PROVIDER,
   ],
 })
 export class AppModule {}

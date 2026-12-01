@@ -10,6 +10,10 @@ import type { TenantSettingsData } from 'src/common/interfaces/tenant-settings-d
 import { MemberPointsService } from '../../shoutouts/services/member-points.service';
 import { TenantMemberGuard } from '../../tenant-members/guards/tenant-members.guards';
 import {
+  InitializeTenantSettingsDto,
+  InitializeTenantWorkspaceDto,
+} from '../dto/initialize-tenant-settings.dto';
+import {
   AssignPointsDto,
   CreateCustomHolidayDto,
   HolidaySettingsDto,
@@ -64,16 +68,7 @@ export class SettingsWriteController {
   @Roles(TenantMemberRole.OWNER, TenantMemberRole.ADMIN)
   async initializeTenantSettings(
     @TenantId() tenantId: string,
-    @Body()
-    initData: {
-      companyName?: string;
-      timezone?: string;
-      currency?: string;
-      language?: string;
-      monthlyPointsAllowance?: number;
-      enableNotifications?: boolean;
-      customSettings?: PartialTenantSettingsData;
-    },
+    @Body() initData: InitializeTenantSettingsDto,
   ) {
     const {
       companyName,
@@ -99,7 +94,7 @@ export class SettingsWriteController {
     } else {
       return this.tenantSettingsInitializationService.initializeTenantSettings(
         tenantId,
-        customSettings || {},
+        (customSettings || {}) as PartialTenantSettingsData,
       );
     }
   }
@@ -109,18 +104,7 @@ export class SettingsWriteController {
   @Roles(TenantMemberRole.OWNER, TenantMemberRole.ADMIN)
   async initializeTenantWorkspace(
     @TenantId() tenantId: string,
-    @Body()
-    initData: {
-      companyName?: string;
-      timezone?: string;
-      currency?: string;
-      language?: string;
-      monthlyPointsAllowance?: number;
-      enableNotifications?: boolean;
-      initializeMemberPoints?: boolean;
-      initialPointsOverride?: number;
-      customSettings?: PartialTenantSettingsData;
-    },
+    @Body() initData: InitializeTenantWorkspaceDto,
   ) {
     const {
       companyName,

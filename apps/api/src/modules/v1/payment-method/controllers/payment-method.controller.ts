@@ -26,6 +26,7 @@ import type { MemberContext } from 'src/common/interfaces';
 
 import { TenantMemberGuard } from '../../tenant-members/guards/tenant-members.guards';
 import { TenantConfigService } from '../../tenant-settings/services/tenant-config.service';
+import { DeletePaymentMethodDto } from '../dto/delete-payment-method.dto';
 import {
   BankLookupDto,
   CreatePaymentMethodDto,
@@ -161,7 +162,7 @@ export class PaymentMethodController {
   async deletePaymentMethod(
     @Param('tenantId') tenantId: string,
     @Param('paymentMethodId') paymentMethodId: string,
-    @Body() body: { passcode?: string },
+    @Body() body: DeletePaymentMethodDto,
     @CurrentTenantMember() member: MemberContext,
   ) {
     await this.paymentMethodService.deletePaymentMethod(
