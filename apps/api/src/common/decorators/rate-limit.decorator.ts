@@ -9,6 +9,7 @@ export const RateLimit = (config: RateLimitConfig) => SetMetadata(RATE_LIMIT_KEY
 export const RateLimitPresets: Record<string, RateLimitConfig> = {
   SENSITIVE: {
     rules: [{ windowMs: 60000, maxRequests: 5 }],
+    failClosed: true,
   },
   API: {
     rules: [{ windowMs: 60000, maxRequests: 60 }],
@@ -18,5 +19,6 @@ export const RateLimitPresets: Record<string, RateLimitConfig> = {
   },
   AUTH: {
     rules: [{ windowMs: 60000, maxRequests: 3 }],
+    failClosed: true,
   },
 };

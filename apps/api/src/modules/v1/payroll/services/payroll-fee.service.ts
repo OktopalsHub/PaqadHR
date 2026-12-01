@@ -1,4 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { roundMoney } from 'src/common/utils/money.util';
 
 import { getPayrollPayoutFeePerTransfer } from '../../../../common/config/payroll-payout-fee.util';
 import { SubscriptionsService } from '../../subscriptions/services/subscriptions.service';
@@ -167,7 +168,7 @@ export class PayrollFeeService {
     if (!Number.isFinite(configured) || configured < 0) {
       throw new ServiceUnavailableException('The Nomba transfer charge configuration is invalid.');
     }
-    return Math.round(configured * 100) / 100;
+    return roundMoney(configured);
   }
 
   private moneyString(amount: number): string {

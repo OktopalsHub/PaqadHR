@@ -31,13 +31,23 @@ export class PayoutBranchOps {
     provider: PaymentProvider;
     providerName: string;
     itemId: string;
+    merchantRef?: string;
     amount: number | undefined;
     outcome: TransferOutcome;
     item: PayrollItem;
     repository: Repository<PayrollItem>;
   }): Promise<boolean> {
-    const { transactionId, provider, providerName, itemId, amount, outcome, item, repository } =
-      input;
+    const {
+      transactionId,
+      provider,
+      providerName,
+      itemId,
+      merchantRef,
+      amount,
+      outcome,
+      item,
+      repository,
+    } = input;
     if (item.status === PayrollItemStatus.PAID) {
       // A repeated provider success must not notify or mutate payroll state again.
       // Keep the persisted item available to the ledger-recovery step below, but only
@@ -69,7 +79,24 @@ export class PayoutBranchOps {
       return true;
     }
 
-    if (item.status !== PayrollItemStatus.PENDING && item.status !== PayrollItemStatus.PROCESSING) {
+    if (item.status === PayrollItemStatus.FAILED) {
+      // A success that arrives after we recorded a failure means the money did move. Accept it
+      // only for the very transfer we recorded; a different transfer id means a retry may have
+      // paid twice, which needs a person, so leave the item alone and say so loudly.
+      const sameTransfer =
+        item.transactionId === transactionId ||
+        (Boolean(merchantRef) && item.metadata?.nombaMerchantTxRef === merchantRef) ||
+        (Boolean(merchantRef) && item.transactionId === merchantRef);
+      if (!sameTransfer) {
+        this.logger.error(
+          `${providerName} reported success for transfer ${transactionId} on failed payroll item ${itemId} (recorded transfer ${item.transactionId ?? 'none'}); manual reconciliation required`,
+        );
+        return false;
+      }
+    } else if (
+      item.status !== PayrollItemStatus.PENDING &&
+      item.status !== PayrollItemStatus.PROCESSING
+    ) {
       return false;
     }
     item.status = PayrollItemStatus.PAID;

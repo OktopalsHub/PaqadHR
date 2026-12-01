@@ -13,6 +13,9 @@ import { PayoutLookupOps } from './payout-lookup.ops';
 import { NULL_TRANSACTION_STUCK_GRACE_MS } from './payout-reconciliation.shared';
 import { PayrollLifecycleNotifyService } from './payroll-lifecycle-notify.service';
 
+const STUCK_SWEEP_PAGE_SIZE = 50;
+const STUCK_SWEEP_MAX_PAGES = 20;
+
 @Injectable()
 export class PayoutStuckOps {
   private readonly logger = new Logger('PayoutReconciliation');
@@ -44,23 +47,33 @@ export class PayoutStuckOps {
 
     for (const tenantId of tenantIds) {
       try {
-        const stuckItems = await this.payrollItemRepo.find({
-          where: {
-            status: PayrollItemStatus.PROCESSING,
-            updatedAt: LessThan(cutoff),
-            payrollRun: { tenantId },
-          },
-          // Load the relations the failure notification reads: without `employee` the email falls
-          // back to a raw member UUID, and without `payrollRun` every item costs an extra
-          // resolveTenantId round trip.
-          relations: { employee: true, payrollRun: true },
-          take: 50,
-        });
-        checked += stuckItems.length;
+        // Unresolved items stay PROCESSING with an unchanged updatedAt, so an unordered, unpaged
+        // read would re-select the same rows forever and starve everything behind them. Walk the
+        // oldest-first list; rows that stay put are skipped on the next page.
+        let skip = 0;
+        for (let page = 0; page < STUCK_SWEEP_MAX_PAGES; page += 1) {
+          const stuckItems = await this.payrollItemRepo.find({
+            where: {
+              status: PayrollItemStatus.PROCESSING,
+              updatedAt: LessThan(cutoff),
+              payrollRun: { tenantId },
+            },
+            // Load the relations the failure notification reads: without `employee` the email
+            // falls back to a raw member UUID, and without `payrollRun` every item costs an extra
+            // resolveTenantId round trip.
+            relations: { employee: true, payrollRun: true },
+            order: { updatedAt: 'ASC', id: 'ASC' },
+            skip,
+            take: STUCK_SWEEP_PAGE_SIZE,
+          });
+          checked += stuckItems.length;
 
-        for (const item of stuckItems) {
-          const changed = await this.reconcileStuckItem(item, tenantId);
-          if (changed) updated += 1;
+          for (const item of stuckItems) {
+            const changed = await this.reconcileStuckItem(item, tenantId);
+            if (changed) updated += 1;
+            else skip += 1;
+          }
+          if (stuckItems.length < STUCK_SWEEP_PAGE_SIZE) break;
         }
       } catch (error) {
         // One tenant's rows must not abort the sweep for every other tenant, and a failed

@@ -49,7 +49,7 @@ const build = (attempt: Record<string, unknown> | null, floatTopup: Record<strin
     floatTopupRun as never,
     attemptHistory as never,
   );
-  return { service, calls, floatTopupRun, adapter, orchestrator };
+  return { service, calls, floatTopupRun, adapter, orchestrator, fundingLedger };
 };
 
 describe('PayrollFloatTopupCompletionService', () => {
@@ -69,6 +69,18 @@ describe('PayrollFloatTopupCompletionService', () => {
     expect(calls).toEqual(['ledger:true', 'attempt:true', 'claim:true']);
     expect(orchestrator.payNowPayroll).toHaveBeenCalled();
     expect(result).toEqual({ received: true, paid: true });
+  });
+
+  it('credits only the expected amount when the provider verifies a larger one', async () => {
+    const { service, adapter, fundingLedger } = build(openAttempt, pending);
+    adapter.verifyCheckout.mockResolvedValue({ status: 'success', amount: 1500, currency: 'NGN' });
+
+    await service.completeFloatTopup({ tenantId: 't1', orderReference: REF });
+
+    expect(fundingLedger.recordVerifiedFunding).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 1000 }),
+      expect.anything(),
+    );
   });
 
   it('rolls everything back together when a write inside the transaction fails', async () => {

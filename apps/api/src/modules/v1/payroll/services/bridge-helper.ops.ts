@@ -1,7 +1,7 @@
 import { BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BridgeApiService } from 'src/common/services/bridge-api.service';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 
 import { PayrollItemStatus } from '../../../../common/enums/payroll-item-status.enum';
 import { PaymentResult } from '../../../../common/interfaces/payment-result.interface';
@@ -157,28 +157,30 @@ export class BridgeHelperOps {
     });
   }
 
-  async releaseReservation(operation: WalletOperation): Promise<void> {
+  async releaseReservation(operation: WalletOperation, manager?: EntityManager): Promise<void> {
     const reservedId = operation.metadata?.sourceReservedAccountId;
     const availableId = operation.metadata?.sourceAvailableAccountId;
     if (typeof reservedId !== 'string' || typeof availableId !== 'string') return;
-    await this.ledger.post({
+    const journal = {
       kind: 'payroll_reservation_release',
       idempotencyKey: `${operation.idempotencyKey}:release`,
       entries: [
         {
           accountId: reservedId,
-          direction: 'debit',
+          direction: 'debit' as const,
           amount: operation.sourceAmount,
           currency: operation.sourceCurrency,
         },
         {
           accountId: availableId,
-          direction: 'credit',
+          direction: 'credit' as const,
           amount: operation.sourceAmount,
           currency: operation.sourceCurrency,
         },
       ],
-    });
+    };
+    if (manager) await this.ledger.postInManager(manager, journal);
+    else await this.ledger.post(journal);
   }
 
   async markBankPayoutForReview(parent: WalletOperation, message: string): Promise<void> {

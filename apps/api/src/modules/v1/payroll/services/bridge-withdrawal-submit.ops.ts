@@ -138,6 +138,7 @@ export class BridgeWithdrawalSubmitOps {
       bridgePaymentRail,
       operation,
     } = ctx;
+    let submitted = false;
     try {
       const response = await this.bridgeApi.createTransfer(
         {
@@ -171,6 +172,7 @@ export class BridgeWithdrawalSubmitOps {
           },
         },
       );
+      submitted = true;
       const state = this.helper.readProviderState(response.state);
       if (
         state === 'payment_processed' ||
@@ -180,17 +182,26 @@ export class BridgeWithdrawalSubmitOps {
         await applyState(response.id, state, receipt);
       }
     } catch (error) {
+      // The transfer was accepted; a later step (applying state) failed. Do not rewrite the
+      // operation as a failed submission or release its reservation. Reconciliation resumes it.
+      if (submitted) throw error;
       const ambiguous = error instanceof PaymentProviderError ? error.retryable : true;
-      await this.operations.update(
-        { id: operation.id },
-        {
+      const marked = await this.operations
+        .createQueryBuilder()
+        .update(WalletOperation)
+        .set({
           status: ambiguous ? 'requires_review' : 'failed',
           metadata: {
             ...(operation.metadata ?? {}),
             errorCode: error instanceof PaymentProviderError ? error.code : 'UNKNOWN',
           },
-        },
-      );
+        })
+        .where('id = :id AND status IN (:...statuses)', {
+          id: operation.id,
+          statuses: ['created', 'processing'],
+        })
+        .execute();
+      if ((marked.affected ?? 0) !== 1) return;
       if (ambiguous) {
         await this.helper.markBankPayoutForReview(
           parent,

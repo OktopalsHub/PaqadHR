@@ -93,6 +93,17 @@ export class BridgeReconcileOps {
       .andWhere('operation.kind = :kind', { kind: 'transfer' })
       .andWhere('operation.status = :status', { status: 'completed' })
       .andWhere("operation.metadata->>'payoutMode' = 'bank'")
+      // Only parents that never got a withdrawal. Without this the oldest 100 completed payouts
+      // (all already started) fill the window and a newer unstarted one is never recovered.
+      .andWhere(
+        `NOT EXISTS (
+          SELECT 1 FROM wallet_operations child
+          WHERE child.kind = 'withdrawal'
+            AND child.provider = 'bridge'
+            AND child.tenant_id = operation.tenant_id
+            AND child.metadata->>'parentOperationId' = operation.id::text
+        )`,
+      )
       .orderBy('operation.updatedAt', 'ASC')
       .take(100)
       .getMany();

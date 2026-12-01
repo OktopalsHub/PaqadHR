@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { roundMoney } from 'src/common/utils/money.util';
 
 import { PayrollItemStatus } from '../../../../common/enums/payroll-item-status.enum';
 import { PayrollStatus } from '../../../../common/enums/payroll-status.enum';
@@ -174,9 +175,9 @@ export class PayrollCalculationService {
     }
 
     run.status = PayrollStatus.PROCESSING;
-    run.totalGrossAmount = items.reduce((s, i) => s + Number(i.grossAmount ?? 0), 0);
-    run.totalNetAmount = items.reduce((s, i) => s + Number(i.netAmount ?? 0), 0);
-    run.totalDeductions = items.reduce((s, i) => s + Number(i.deductions ?? 0), 0);
+    run.totalGrossAmount = roundMoney(items.reduce((s, i) => s + Number(i.grossAmount ?? 0), 0));
+    run.totalNetAmount = roundMoney(items.reduce((s, i) => s + Number(i.netAmount ?? 0), 0));
+    run.totalDeductions = roundMoney(items.reduce((s, i) => s + Number(i.deductions ?? 0), 0));
     await this.payrollRunRepository.save(run);
     return {
       warnings,

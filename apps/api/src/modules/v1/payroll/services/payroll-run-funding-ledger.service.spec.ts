@@ -25,7 +25,10 @@ describe('PayrollRunFundingLedgerService', () => {
     evidence: { verifiedStatus: 'success', verifiedAmount: 1250.5 },
   };
 
+  let belongsToRun: boolean;
+
   beforeEach(() => {
+    belongsToRun = true;
     repository = {
       findOne: jest.fn(),
       insert: jest.fn(),
@@ -39,6 +42,13 @@ describe('PayrollRunFundingLedgerService', () => {
               id: input.payrollRunId,
               tenantId: input.tenantId,
             }),
+          };
+        }
+        if (entity === PayrollItem) {
+          return {
+            findOne: jest.fn(({ where }: { where: { id: string } }) =>
+              Promise.resolve(belongsToRun ? { id: where.id } : null),
+            ),
           };
         }
         return repository;
@@ -191,6 +201,25 @@ describe('PayrollRunFundingLedgerService', () => {
         idempotencyKey: 'payout:BACHS:payout-123',
       }),
     );
+  });
+
+  it('rejects a payout debit for an item that is not in the run', async () => {
+    belongsToRun = false;
+    repository.findOne.mockResolvedValue(null);
+
+    await expect(
+      service.recordConfirmedPayoutDebit({
+        tenantId: input.tenantId,
+        payrollRunId: input.payrollRunId,
+        payrollItemId: 'foreign-item',
+        amount: 10,
+        currency: 'usd',
+        provider: 'BACHS',
+        providerReference: 'payout-999',
+        evidence: { verifiedStatus: 'completed' },
+      }),
+    ).rejects.toThrow('does not belong to the payroll run');
+    expect(repository.insert).not.toHaveBeenCalled();
   });
 
   it('does not insert a second payout debit for the same provider reference', async () => {

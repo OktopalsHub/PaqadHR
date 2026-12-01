@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 
@@ -15,6 +15,8 @@ import { BridgeWithdrawalSubmitOps } from './bridge-withdrawal-submit.ops';
 import { PayrollPayoutService } from './payroll-payout.service';
 
 export class BridgeApplyOps {
+  private readonly logger = new Logger('BridgePayrollPayoutService');
+
   constructor(
     private readonly ledger: WalletLedgerService,
     private readonly payrollPayouts: PayrollPayoutService,
@@ -42,11 +44,19 @@ export class BridgeApplyOps {
     });
     if (!operation?.payrollItemId) return;
     if (state === 'payment_processed') {
-      await this.dataSource.transaction(async (manager) => {
+      const blocked = await this.dataSource.transaction(async (manager) => {
+        // Row lock serializes this against a failure/return event for the same transfer.
         const latest = await manager
           .getRepository(WalletOperation)
-          .findOne({ where: { id: operation.id } });
+          .findOne({ where: { id: operation.id }, lock: { mode: 'pessimistic_write' } });
         if (!latest || latest.status === 'completed') return;
+        if (latest.status === 'failed') {
+          // The reservation was already released, so settling would debit it a second time.
+          this.logger.error(
+            `Bridge reported ${transferId} processed after it was recorded as failed; manual reconciliation required`,
+          );
+          return true;
+        }
         const sourceReservedId = latest.metadata?.sourceReservedAccountId;
         if (typeof sourceReservedId !== 'string') {
           throw new BadRequestException(
@@ -156,6 +166,7 @@ export class BridgeApplyOps {
           });
         }
       });
+      if (blocked) return;
       await this.helper.transitionPayoutAttemptForOperation(
         operation,
         operation.kind === 'withdrawal' || operation.metadata?.payoutMode !== 'bank'
@@ -188,15 +199,25 @@ export class BridgeApplyOps {
       );
       return;
     }
-    if (FAILED_TRANSFER_STATES.has(state) && operation.status !== 'completed') {
-      operation.status = 'failed';
-      operation.metadata = {
-        ...(operation.metadata ?? {}),
-        providerState: state,
-        bridgeEventId: eventId,
-      };
-      await this.operations.save(operation);
-      await this.helper.releaseReservation(operation);
+    if (FAILED_TRANSFER_STATES.has(state)) {
+      const failed = await this.dataSource.transaction(async (manager) => {
+        const latest = await manager
+          .getRepository(WalletOperation)
+          .findOne({ where: { id: operation.id }, lock: { mode: 'pessimistic_write' } });
+        if (!latest || latest.status === 'completed') return false;
+        // Already failed: a retried event only needs the idempotent follow-up steps below.
+        if (latest.status === 'failed') return true;
+        latest.status = 'failed';
+        latest.metadata = {
+          ...(latest.metadata ?? {}),
+          providerState: state,
+          bridgeEventId: eventId,
+        };
+        await manager.getRepository(WalletOperation).save(latest);
+        await this.helper.releaseReservation(latest, manager);
+        return true;
+      });
+      if (!failed) return;
       await updatePayrollItemScopedIfStatus(
         this.payrollItems,
         operation.payrollItemId,

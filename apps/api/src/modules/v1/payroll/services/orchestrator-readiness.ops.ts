@@ -1,4 +1,5 @@
 import { BadRequestException, Optional } from '@nestjs/common';
+import { roundMoney } from 'src/common/utils/money.util';
 
 import { PayrollItemStatus } from '../../../../common/enums/payroll-item-status.enum';
 import { PayrollStatus } from '../../../../common/enums/payroll-status.enum';
@@ -126,7 +127,7 @@ export class OrchestratorReadinessOps {
       platformFeeByCurrency: Object.fromEntries(
         Object.entries(platformFeeByCurrency).map(([currency, amount]) => [
           currency,
-          Math.round(amount * 100) / 100,
+          roundMoney(amount),
         ]),
       ),
       payoutFeeReserveByCurrency: feePreview.totalPayoutFeeReserves,

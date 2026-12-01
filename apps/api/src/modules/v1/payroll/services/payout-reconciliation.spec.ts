@@ -467,4 +467,42 @@ describe('PayoutReconciliation', () => {
     expect(transactionRepository.save).not.toHaveBeenCalled();
     expect(lifecycleNotify.onItemFailed).not.toHaveBeenCalled();
   });
+
+  it('pages past unresolved items so they cannot starve later ones', async () => {
+    const unresolved = Array.from({ length: 50 }, (_, index) =>
+      stuckProcessingItem({
+        id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+        metadata: { payoutSubmissionPending: true },
+      }),
+    );
+    const { service, payrollItemRepo } = buildRequeryService([]);
+    (payrollItemRepo.find as jest.Mock)
+      .mockResolvedValueOnce(unresolved)
+      .mockResolvedValueOnce([stuckProcessingItem()]);
+
+    const result = await service.requeryStuckPayouts();
+
+    expect(payrollItemRepo.find).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ skip: 0, take: 50, order: { updatedAt: 'ASC', id: 'ASC' } }),
+    );
+    expect(payrollItemRepo.find).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ skip: 50, take: 50 }),
+    );
+    expect(result).toEqual({ checked: 51, updated: 1 });
+  });
+
+  it('refuses a retry when the provider cannot verify the previous transfer', async () => {
+    const { service } = buildRequeryService([]);
+    const item = stuckProcessingItem({
+      status: PayrollItemStatus.FAILED,
+      transactionId: 'bridge-transfer-1',
+      paymentProvider: 'Bridge',
+    });
+
+    await expect(service.reconcileFailedItemBeforeRetry(item, 'tenant-1')).rejects.toThrow(
+      'could not verify the previous transfer',
+    );
+  });
 });

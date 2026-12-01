@@ -79,9 +79,15 @@ export class PayoutRetryOps {
       );
     }
 
-    if (!status) return true;
+    if (!status) {
+      // Same rule as Nomba: a retry mints a new merchant reference, so a previous submission we
+      // cannot verify may still be live. Never retry blind.
+      throw new BadRequestException(
+        `Cannot retry payroll item ${item.id}: the provider could not verify the previous transfer status. Try again after status is available.`,
+      );
+    }
 
-    const changed = await this.apply.applyTransferStatus(
+    await this.apply.applyTransferStatus(
       merchantRef,
       status,
       reference,
@@ -89,7 +95,6 @@ export class PayoutRetryOps {
       tenantId,
       amount,
     );
-    if (changed) return isPayoutFailedStatus(status);
     return isPayoutFailedStatus(status);
   }
 }

@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { fromCents, roundMoney, toCents } from 'src/common/utils/money.util';
+
 import {
   PayrollFundingLedgerEventType,
   type PayrollRunFundingLedgerEntry,
@@ -40,3 +42,5 @@ export interface VerifiedPayrollFundingInput {
   performedById?: string | null;
   evidence?: Record<string, string | number | boolean | null>;
 }
+
+export { fromCents, roundMoney, toCents };
