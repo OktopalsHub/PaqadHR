@@ -6,7 +6,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { LeaveStatus } from 'src/common/enums';
-import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { relationsFromPaths } from 'src/common/utils/find-relations.util';
 import type { QueryDeepPartialEntity } from 'typeorm';
 
@@ -24,7 +23,6 @@ export class LeaveApprovalService {
     private readonly leaveBalanceService: LeaveBalanceService,
     private readonly activitiesService: ActivitiesService,
     private readonly notificationHelperService: NotificationHelperService,
-    private readonly productAnalytics: ProductAnalyticsService,
   ) {}
 
   private readonly leaveRelations = [
@@ -78,8 +76,6 @@ export class LeaveApprovalService {
         this.logger.error('Failed to send leave approval notification', error);
       });
 
-    this.productAnalytics.capture(approverId, 'leave_approved', { tenantId });
-
     return updated;
   }
 
@@ -117,8 +113,6 @@ export class LeaveApprovalService {
       .catch((error) => {
         this.logger.error('Failed to send leave rejection notification', error);
       });
-
-    this.productAnalytics.capture(approverId, 'leave_rejected', { tenantId });
 
     return updated;
   }
@@ -177,8 +171,6 @@ export class LeaveApprovalService {
           this.logger.error('Failed to send leave cancellation notification', error);
         });
     }
-
-    this.productAnalytics.capture(actorMemberId, 'leave_cancelled', { tenantId });
 
     return updated;
   }

@@ -305,36 +305,3 @@ export function readSignupAttribution(): SignupAttribution | null {
   const attribution = readAttribution();
   return attribution ? toSignupAttribution(attribution) : null;
 }
-
-/** Flat string properties attached to every PostHog event. */
-export function attributionEventProperties(
-  attribution: Attribution | null | undefined,
-): Record<string, string> {
-  if (!attribution) return {};
-
-  const { first, last } = attribution;
-  const properties: Record<string, string> = {
-    signup_source: last.source,
-    signup_medium: last.medium,
-  };
-
-  if (last.campaign) properties.utm_campaign = last.campaign;
-  if (last.term) properties.utm_term = last.term;
-  if (last.content) properties.utm_content = last.content;
-  if (last.clickIdType) properties.click_id_type = last.clickIdType;
-  if (last.clickId) properties.click_id = last.clickId;
-  if (last.referrer) properties.referrer = last.referrer;
-  if (last.landingPage) properties.landing_page = last.landingPage;
-
-  const lastUtmSource = last.source !== 'direct' ? last.source : undefined;
-  if (lastUtmSource) properties.utm_source = lastUtmSource;
-
-  if (first.capturedAt !== last.capturedAt) {
-    properties.first_touch_source = first.source;
-    properties.first_touch_medium = first.medium;
-    if (first.campaign) properties.first_touch_campaign = first.campaign;
-    if (first.landingPage) properties.first_touch_landing_page = first.landingPage;
-  }
-
-  return properties;
-}

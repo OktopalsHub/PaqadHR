@@ -86,8 +86,6 @@ describe('InvitationsService', () => {
       sendInvitationDeclinedNotification: jest.fn().mockResolvedValue(undefined),
     };
 
-    const productAnalytics = { capture: jest.fn() };
-
     const managementService = new InvitationManagementService(
       invitationsRepository as any,
       tenantsService as any,
@@ -96,7 +94,6 @@ describe('InvitationsService', () => {
       tenantMembersService as any,
       zeptomailEmailService as any,
       activitiesService as any,
-      productAnalytics as any,
     );
     const sendingService = new InvitationSendingService(
       invitationsRepository as any,
@@ -113,7 +110,6 @@ describe('InvitationsService', () => {
       positionMemberService as any,
       notificationHelperService as any,
       activitiesService as any,
-      productAnalytics as any,
       rateLimitService as any,
       managementService,
     );

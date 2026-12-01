@@ -64,8 +64,6 @@ jobs:
           NEXT_PUBLIC_APP_DOMAIN: ${{ vars.NEXT_PUBLIC_APP_DOMAIN }}
           NEXT_PUBLIC_USE_SUBDOMAIN_TENANTS: ${{ vars.NEXT_PUBLIC_USE_SUBDOMAIN_TENANTS }}
           NEXT_PUBLIC_APP_BUILD_ID: ${{ github.sha }}
-          NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
-          NEXT_PUBLIC_POSTHOG_HOST: ${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
 
   cf-build:
     environment: ${{ (github.base_ref == 'main' || github.ref_name == 'main') && 'production' || 'development' }}
@@ -93,8 +91,6 @@ jobs:
           NEXT_PUBLIC_APP_DOMAIN: ${{ vars.NEXT_PUBLIC_APP_DOMAIN }}
           NEXT_PUBLIC_USE_SUBDOMAIN_TENANTS: ${{ vars.NEXT_PUBLIC_USE_SUBDOMAIN_TENANTS }}
           NEXT_PUBLIC_APP_BUILD_ID: ${{ github.sha }}
-          NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
-          NEXT_PUBLIC_POSTHOG_HOST: ${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
 
   cf-deploy:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
@@ -123,8 +119,6 @@ jobs:
           NEXT_PUBLIC_APP_DOMAIN: ${{ vars.NEXT_PUBLIC_APP_DOMAIN }}
           NEXT_PUBLIC_USE_SUBDOMAIN_TENANTS: ${{ vars.NEXT_PUBLIC_USE_SUBDOMAIN_TENANTS }}
           NEXT_PUBLIC_APP_BUILD_ID: ${{ github.sha }}
-          NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
-          NEXT_PUBLIC_POSTHOG_HOST: ${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
 
       - name: Deploy to Cloudflare Workers
         run: pnpm --filter web cf:deploy
@@ -189,8 +183,6 @@ jobs:
             NEXT_PUBLIC_APP_BUILD_ID=${{ github.sha }}
             NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
             NEXT_PUBLIC_R2_PUBLIC_URL=${{ secrets.NEXT_PUBLIC_R2_PUBLIC_URL }}
-            NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
-            NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

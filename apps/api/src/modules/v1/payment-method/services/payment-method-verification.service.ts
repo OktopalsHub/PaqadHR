@@ -9,7 +9,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { AuditAction, AuditSeverity, AuditStatus } from 'src/common/enums/audit-action.enum';
 import { PaymentMethodStatus } from 'src/common/enums/payment-method-status.enum';
 import { TenantMemberRole } from 'src/common/enums/tenant-member.enum';
-import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { EncryptionService } from 'src/common/services/encryption.service';
 import { Repository } from 'typeorm';
 
@@ -35,7 +34,6 @@ export class PaymentMethodVerificationService {
     private readonly notificationHelper: NotificationHelperService,
     private readonly paymentSecurityService: PaymentSecurityService,
     private readonly encryptionService: EncryptionService,
-    private readonly productAnalytics: ProductAnalyticsService,
   ) {}
 
   private decryptField(value?: string | null): string | null | undefined {
@@ -86,11 +84,6 @@ export class PaymentMethodVerificationService {
         metadata: { currency: pm.currency, isPrimary: pm.isPrimary },
       })
       .catch(() => {});
-    this.productAnalytics.capture(userId, 'payment_method_submitted', {
-      userId,
-      tenantId,
-      role: 'member',
-    });
 
     const employeeName = pm.member
       ? `${pm.member.firstName ?? ''} ${pm.member.lastName ?? ''}`.trim()

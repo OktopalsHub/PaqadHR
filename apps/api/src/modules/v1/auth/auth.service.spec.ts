@@ -6,7 +6,6 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { RateLimitService } from 'src/common/services/rate-limit.service';
 import { PasswordService, sha256Hex } from 'src/common/utils';
 import { In } from 'typeorm';
@@ -154,10 +153,6 @@ describe('AuthService', () => {
         { provide: AuditLogsService, useValue: mockAuditLogsService },
         { provide: RateLimitService, useValue: mockRateLimitService },
         { provide: EmailService, useValue: mockEmailService },
-        {
-          provide: ProductAnalyticsService,
-          useValue: { capture: jest.fn(), identify: jest.fn(), buildDistinctId: jest.fn() },
-        },
       ],
     }).compile();
     authService = module.get<AuthService>(AuthService);
@@ -912,10 +907,6 @@ describe('AuthService', () => {
           {
             provide: EmailService,
             useValue: { sendTemplateEmail: jest.fn().mockResolvedValue({ success: true }) },
-          },
-          {
-            provide: ProductAnalyticsService,
-            useValue: { capture: jest.fn(), identify: jest.fn(), buildDistinctId: jest.fn() },
           },
         ],
       }).compile();

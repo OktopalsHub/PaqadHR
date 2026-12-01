@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { AppVersionWatcher } from '@/components/app-version-watcher';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from '@/providers/auth-provider';
-import { ObservabilityIdentity } from '@/providers/observability-bridge';
 import { QueryProvider } from '@/providers/query-provider';
 import { TenantProvider } from '@/providers/tenant-provider';
 
@@ -20,7 +19,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryProvider>
       <AuthProvider>
-        <ObservabilityIdentity />
         <TenantProvider>{children}</TenantProvider>
       </AuthProvider>
       <Toaster position="top-center" invert richColors closeButton />

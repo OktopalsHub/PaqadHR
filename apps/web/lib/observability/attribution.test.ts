@@ -3,7 +3,6 @@ import test from 'node:test';
 
 import {
   type Attribution,
-  attributionEventProperties,
   buildAttributionTouch,
   parseAttribution,
   toSignupAttribution,
@@ -116,27 +115,4 @@ test('signup payload keeps first touch when it differs from the last touch', () 
   assert.equal(payload.source, 'linkedin');
   assert.equal(payload.firstSource, 'newsletter');
   assert.equal(payload.firstCampaign, 'october');
-});
-
-test('PostHog properties expose source and campaign', () => {
-  const properties = attributionEventProperties({
-    first: {
-      source: 'direct',
-      medium: 'direct',
-      capturedAt: '2026-10-01T09:00:00.000Z',
-    },
-    last: {
-      source: 'linkedin',
-      medium: 'social',
-      campaign: 'launch',
-      landingPage: '/',
-      capturedAt: '2026-10-20T10:00:00.000Z',
-    },
-  });
-
-  assert.equal(properties.signup_source, 'linkedin');
-  assert.equal(properties.signup_medium, 'social');
-  assert.equal(properties.utm_campaign, 'launch');
-  assert.equal(properties.utm_source, 'linkedin');
-  assert.equal(properties.first_touch_source, 'direct');
 });

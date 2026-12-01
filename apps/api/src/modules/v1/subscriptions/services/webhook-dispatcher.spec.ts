@@ -16,7 +16,6 @@ function createDispatcher() {
   const repos = buildRepositoryDoubles();
 
   const renewalProcessor = { markRenewalFailed: jest.fn() };
-  const productAnalytics = { track: jest.fn(), capture: jest.fn() };
   const eventResolver = {
     resolveWebhookSubscription: jest.fn().mockResolvedValue(undefined),
     enrichPaymentFromSubscription: jest.fn(),
@@ -43,7 +42,6 @@ function createDispatcher() {
     providers.billingProviderFactory as never,
     { getPlanPriceById: jest.fn() } as never,
     renewalProcessor as never,
-    productAnalytics as never,
     eventResolver as never,
     billingEventStore as never,
     paymentHandlers as never,

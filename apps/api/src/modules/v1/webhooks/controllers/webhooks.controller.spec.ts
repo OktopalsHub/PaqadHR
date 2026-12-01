@@ -31,7 +31,6 @@ describe('WebhooksController', () => {
       mockBachsWebhookService as unknown as BachsWebhookService,
       mockSlackWebhookService as unknown as SlackWebhookService,
       mockTremendousWebhookService as unknown as TremendousWebhookService,
-      { capture: jest.fn() } as never,
       {} as never,
       {} as never,
     );

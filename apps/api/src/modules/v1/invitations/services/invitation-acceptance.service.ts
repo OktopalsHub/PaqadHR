@@ -10,7 +10,6 @@ import { PasswordService } from 'src/common/utils';
 
 import { InvitationStatus, UserRole } from '../../../../common/enums';
 import type { IInvitationResponseDto } from '../../../../common/interfaces/iinvitation-response-dto.interface';
-import { ProductAnalyticsService } from '../../../../common/observability/product-analytics.service';
 import { RateLimitService } from '../../../../common/services/rate-limit.service';
 import { formatMemberDisplayName } from '../../../../common/utils/member-display.util';
 import { ActivitiesService } from '../../activities/services/activities.service';
@@ -45,7 +44,6 @@ export class InvitationAcceptanceService {
     private readonly positionMemberService: PositionMemberService,
     private readonly notificationHelperService: NotificationHelperService,
     private readonly activitiesService: ActivitiesService,
-    private readonly productAnalytics: ProductAnalyticsService,
     private readonly rateLimitService: RateLimitService,
     private readonly managementService: InvitationManagementService,
   ) {}
@@ -171,16 +169,6 @@ export class InvitationAcceptanceService {
       });
 
     if (user) {
-      this.productAnalytics.capture(user.id, 'invite_accepted', {
-        userId: user.id,
-        tenantId: invitation.tenantId,
-        role: invitation.role,
-      });
-      this.productAnalytics.capture(user.id, 'workspace_activated', {
-        userId: user.id,
-        tenantId: invitation.tenantId,
-        role: invitation.role,
-      });
     }
   }
 

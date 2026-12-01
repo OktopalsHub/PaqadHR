@@ -24,7 +24,6 @@ function build(affected: number) {
     balances as never,
     { queueActivity: jest.fn() } as never,
     { sendLeaveRequestNotification: jest.fn().mockResolvedValue(undefined) } as never,
-    { capture: jest.fn() } as never,
   );
   return { service, repo, balances };
 }

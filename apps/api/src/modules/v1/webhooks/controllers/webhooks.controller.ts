@@ -21,7 +21,6 @@ import type {
   SlackSlashCommandPayload,
   SlackUrlVerificationPayload,
 } from 'src/common/integrations/integration.types';
-import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 
 import { BridgePayrollPayoutService } from '../../payroll/services/bridge-payroll-payout.service';
 import { SlackWebhookService } from '../../shoutouts/services/slack-webhook.service';
@@ -45,7 +44,6 @@ export class WebhooksController {
     private readonly bachsWebhookService: BachsWebhookService,
     private readonly slackWebhookService: SlackWebhookService,
     private readonly tremendousWebhookService: TremendousWebhookService,
-    private readonly productAnalytics: ProductAnalyticsService,
     private readonly bridgeWalletWebhookService: BridgeWalletWebhookService,
     private readonly bridgePayrollPayoutService: BridgePayrollPayoutService,
   ) {}
@@ -53,21 +51,9 @@ export class WebhooksController {
   private trackWebhook<T>(provider: string, result: Promise<T>): Promise<T> {
     return result
       .then((value) => {
-        this.productAnalytics.capture(
-          'system',
-          'webhook_processed',
-          {},
-          { provider, ok: true, type: 'dispatch' },
-        );
         return value;
       })
       .catch((error) => {
-        this.productAnalytics.capture(
-          'system',
-          'webhook_processed',
-          {},
-          { provider, ok: false, type: 'dispatch' },
-        );
         throw error;
       });
   }
