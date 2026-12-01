@@ -136,7 +136,7 @@ export class CreatePayrollRunDto {
   payoutMode?: 'immediate' | 'scheduled';
   @ApiProperty({
     description:
-      'Payout currency for this run (one currency per run). NGN bank via Nomba; other fiat and crypto via Noah.',
+      'Payout currency for this run (one currency per run). NGN bank via Nomba; other fiat and crypto via Bachs or Bridge.',
     example: 'NGN',
   })
   @IsString()

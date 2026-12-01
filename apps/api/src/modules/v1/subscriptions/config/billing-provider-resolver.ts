@@ -1,26 +1,17 @@
 import { isBachsConfigured } from 'src/common/config/bachs.config';
-import { isMonnifyConfigured } from 'src/common/config/monnify.config';
 import { isNombaConfigured } from 'src/common/config/nomba.config';
 
 import { BillingProvider } from '../constants/billing-provider.enum';
 import { BillingRegion } from '../constants/billing-region.enum';
 
-/** Nigeria: Nomba default; Monnify or Bachs when configured via env. */
-const NG_ALLOWLIST: BillingProvider[] = [
-  BillingProvider.NOMBA,
-  BillingProvider.MONNIFY,
-  BillingProvider.BACHS,
-];
+/** Nigeria: Nomba default; Bachs when configured via env. */
+const NG_ALLOWLIST: BillingProvider[] = [BillingProvider.NOMBA, BillingProvider.BACHS];
 /** Global: Nomba default for now; Bachs when explicitly configured. */
 const GLOBAL_ALLOWLIST: BillingProvider[] = [BillingProvider.NOMBA, BillingProvider.BACHS];
 
 function parseProvider(value: string | undefined): BillingProvider | null {
   const normalized = value?.trim().toLowerCase();
-  if (
-    normalized === BillingProvider.NOMBA ||
-    normalized === BillingProvider.MONNIFY ||
-    normalized === BillingProvider.BACHS
-  ) {
+  if (normalized === BillingProvider.NOMBA || normalized === BillingProvider.BACHS) {
     return normalized;
   }
   return null;
@@ -40,8 +31,6 @@ export function isBillingProviderConfigured(provider: BillingProvider): boolean 
       return isBachsConfigured();
     case BillingProvider.NOMBA:
       return isNombaConfigured();
-    case BillingProvider.MONNIFY:
-      return isMonnifyConfigured();
     default:
       return false;
   }
@@ -75,5 +64,5 @@ export function resolveBillingProviderForCountry(
 }
 
 export function isAnyBillingProviderConfigured(): boolean {
-  return isNombaConfigured() || isMonnifyConfigured() || isBachsConfigured();
+  return isNombaConfigured() || isBachsConfigured();
 }

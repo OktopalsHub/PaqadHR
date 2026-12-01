@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { isNoahPaymentVerified } from 'src/common/config/noah-api.util';
 import { SubscriptionStatus } from 'src/common/enums/subscription.enum';
+import { isPaymentVerified } from 'src/common/utils/payment-status.util';
 import { Brackets, Repository } from 'typeorm';
 
 import { NotificationHelperService } from '../../notifications/services/notification-helper.service';
@@ -45,7 +45,12 @@ export class RenewalProcessor {
   ) {}
 
   async processDueRenewals(): Promise<RenewalJobResult> {
-    const result: RenewalJobResult = { charged: 0, failed: 0, skipped: 0, suspended: 0 };
+    const result: RenewalJobResult = {
+      charged: 0,
+      failed: 0,
+      skipped: 0,
+      suspended: 0,
+    };
     if (!isBillingGatewayEnabled()) return result;
     const now = new Date();
     await this.seatPricing.reclaimStuckPendingSeatCharges();
@@ -58,7 +63,9 @@ export class RenewalProcessor {
       .leftJoinAndSelect('sub.tenant', 'tenant')
       .leftJoinAndSelect('tenant.createdBy', 'createdBy')
       .where('sub.payment_method_id IS NOT NULL')
-      .andWhere('sub.billing_provider = :nomba', { nomba: BillingProvider.NOMBA })
+      .andWhere('sub.billing_provider = :nomba', {
+        nomba: BillingProvider.NOMBA,
+      })
       .andWhere('sub.nomba_subscription_id IS NOT NULL')
       .andWhere('sub.status NOT IN (:...excluded)', {
         excluded: [SubscriptionStatus.CANCELLED, SubscriptionStatus.PAUSED],
@@ -68,14 +75,18 @@ export class RenewalProcessor {
           qb.where(
             new Brackets((inner) => {
               inner
-                .where('sub.status = :active', { active: SubscriptionStatus.ACTIVE })
+                .where('sub.status = :active', {
+                  active: SubscriptionStatus.ACTIVE,
+                })
                 .andWhere('sub.next_billing_date <= :now', { now })
                 .andWhere('sub.cancel_at_period_end = false');
             }),
           ).orWhere(
             new Brackets((inner) => {
               inner
-                .where('sub.status = :pastDue', { pastDue: SubscriptionStatus.PAST_DUE })
+                .where('sub.status = :pastDue', {
+                  pastDue: SubscriptionStatus.PAST_DUE,
+                })
                 .andWhere('sub.dunning_next_retry_at <= :now', { now })
                 .andWhere('sub.dunning_attempt_count < :maxAttempts', {
                   maxAttempts: maxDunningAttempts(),
@@ -157,7 +168,10 @@ export class RenewalProcessor {
       );
       await this.renewalSuccess.updateRenewalPeriodClaim(
         periodEventId,
-        { status: 'charged', orderReference: charge.orderReference || orderReference },
+        {
+          status: 'charged',
+          orderReference: charge.orderReference || orderReference,
+        },
         billingProviderEnum,
       );
 
@@ -168,11 +182,16 @@ export class RenewalProcessor {
       if (
         !verified ||
         (this.paymentVerifier.requiresProviderVerification(billingProviderEnum) &&
-          !isNoahPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
+          !isPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
       ) {
         await this.renewalSuccess.updateRenewalPeriodClaim(
           periodEventId,
-          { status: 'failed', orderReference: charge.orderReference, failed: true, attemptCount },
+          {
+            status: 'failed',
+            orderReference: charge.orderReference,
+            failed: true,
+            attemptCount,
+          },
           billingProviderEnum,
         );
         await this.renewalLifecycle.markRenewalFailed(

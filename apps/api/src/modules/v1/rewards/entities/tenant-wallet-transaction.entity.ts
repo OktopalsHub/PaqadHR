@@ -27,7 +27,13 @@ export class TenantWalletTransaction extends BaseEntity {
   @Column({ type: 'varchar', length: 16, default: 'COMPLETED' })
   status: 'COMPLETED' | 'PENDING' | 'PARTIAL' | 'REJECTED';
 
-  @Column({ name: 'raw_amount', type: 'numeric', precision: 14, scale: 2, nullable: true })
+  @Column({
+    name: 'raw_amount',
+    type: 'numeric',
+    precision: 14,
+    scale: 2,
+    nullable: true,
+  })
   rawAmount: number | null;
 
   @Column({ name: 'provider_event_id', type: 'varchar', nullable: true })

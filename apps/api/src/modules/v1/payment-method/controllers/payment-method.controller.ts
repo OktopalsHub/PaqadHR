@@ -97,7 +97,9 @@ export class PaymentMethodController {
   @Post('bank-lookup')
   @UseGuards(TenantMemberGuard)
   @RateLimit(RateLimitPresets.SENSITIVE)
-  @ApiOperation({ summary: 'Verify Nigerian bank account and resolve account name' })
+  @ApiOperation({
+    summary: 'Verify Nigerian bank account and resolve account name',
+  })
   async bankLookup(@Body() dto: BankLookupDto) {
     return this.paymentMethodService.lookupNigerianBankAccount(
       dto.accountNumber,
@@ -108,7 +110,9 @@ export class PaymentMethodController {
   @Put(':paymentMethodId')
   @UseGuards(TenantMemberGuard)
   @RateLimit(RateLimitPresets.SENSITIVE)
-  @ApiOperation({ summary: 'Update bank payment method (disabled — delete and re-add instead)' })
+  @ApiOperation({
+    summary: 'Update bank payment method (disabled — delete and re-add instead)',
+  })
   @ApiResponse({
     status: 405,
     description: 'Editing payment methods is not allowed. Delete and create a new one.',
@@ -121,7 +125,9 @@ export class PaymentMethodController {
   @Post(':paymentMethodId/primary')
   @UseGuards(TenantMemberGuard)
   @RateLimit(RateLimitPresets.SENSITIVE)
-  @ApiOperation({ summary: 'Set this payment method as the member primary payout method' })
+  @ApiOperation({
+    summary: 'Set this payment method as the member primary payout method',
+  })
   @ApiResponse({ status: 200, description: 'Primary payout method updated' })
   async setPrimaryPaymentMethod(
     @Param('tenantId') tenantId: string,
@@ -181,7 +187,10 @@ export class PaymentMethodController {
   async getSupportedCurrencies(@Param('tenantId') tenantId: string) {
     const fiat = await this.paymentMethodService.getAllowedCurrencies(tenantId);
     const cryptoEnabled = await this.tenantConfigService.isCryptoEnabled(tenantId);
-    return { fiat, crypto: cryptoEnabled ? [...SUPPORTED_CRYPTO_CURRENCIES] : [] };
+    return {
+      fiat,
+      crypto: cryptoEnabled ? [...SUPPORTED_CRYPTO_CURRENCIES] : [],
+    };
   }
   @Get('member/:memberId')
   @UseGuards(TenantMemberGuard)

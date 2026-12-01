@@ -165,9 +165,7 @@ export function SettingsRewardsTab() {
         // ignore
       }
 
-      // Monnify may rewrite the redirect query and drop wallet_topup=done — still complete from session / paymentReference.
-      const looksLikeMonnifyRef = /^wm_[0-9a-f]{32}_/i.test(orderReference);
-      if (!walletTopupDone && !hasPending && !looksLikeMonnifyRef) {
+      if (!walletTopupDone && !hasPending) {
         return;
       }
 
@@ -181,7 +179,7 @@ export function SettingsRewardsTab() {
       }
 
       try {
-        // Monnify redirect can arrive before PAID is queryable — poll verify a few times.
+        // The redirect can arrive before the payment is queryable — poll verify a few times.
         let result: { credited: boolean; retryable?: boolean } = {
           credited: false,
           retryable: true,

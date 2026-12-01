@@ -122,7 +122,11 @@ export class SubscriptionEntitlementService {
     for (const tenantId of tenantIds) {
       const subscription = subscriptionByTenant.get(tenantId);
       if (!subscription) {
-        entitlements.set(tenantId, { entitled: false, needsPayment: true, plan: null });
+        entitlements.set(tenantId, {
+          entitled: false,
+          needsPayment: true,
+          plan: null,
+        });
         continue;
       }
 

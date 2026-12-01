@@ -15,9 +15,6 @@ describe('RewardsService Nomba topup', () => {
     // Isolate from .env so provider routing resolves to Nomba deterministically.
     process.env = { ...originalEnv };
     delete process.env.NG_REWARDS_AIRTIME_PROVIDER;
-    delete process.env.MONNIFY_API_KEY;
-    delete process.env.MONNIFY_SECRET_KEY;
-    delete process.env.MONNIFY_CONTRACT_CODE;
     purchaseAirtime = jest.fn().mockResolvedValue({
       success: true,
       transactionId: 'tx-airtime',
@@ -33,9 +30,8 @@ describe('RewardsService Nomba topup', () => {
       { amount: 2000, plan: '2GB' },
     ]);
 
-    // Positional args: index 0 = dataSource, index 4 = nombaBillApi,
-    // index 5 = monnifyBillApi.
-    const ctorArgs: any[] = Array(7).fill({});
+    // Positional args: index 0 = dataSource, index 4 = nombaBillApi.
+    const ctorArgs: any[] = Array(6).fill({});
     ctorArgs[0] = {
       getRepository: jest.fn(() => ({
         findOne: jest.fn(),
@@ -47,12 +43,6 @@ describe('RewardsService Nomba topup', () => {
       purchaseAirtime,
       purchaseDataBundle,
       listDataPlans,
-    };
-    ctorArgs[5] = {
-      isConfigured: jest.fn().mockReturnValue(false),
-      purchaseAirtime: jest.fn(),
-      purchaseDataBundle: jest.fn(),
-      listDataPlans: jest.fn(),
     };
     service = new RewardsService(...(ctorArgs as ConstructorParameters<typeof RewardsService>));
   });
@@ -71,15 +61,9 @@ describe('RewardsService Nomba topup', () => {
   });
 
   it('rejects NGN airtime claims when the routed bill provider is not configured', () => {
-    // Route to the deliberately-unconfigured Monnify client for this assertion.
-    process.env.NG_REWARDS_AIRTIME_PROVIDER = 'monnify';
-    process.env.MONNIFY_API_KEY = 'key';
-    process.env.MONNIFY_SECRET_KEY = 'secret';
-    process.env.MONNIFY_CONTRACT_CODE = 'contract';
     // assertNgNombaRouting moved to ClaimVerificationService during the rewards refactor.
     const verificationService = new ClaimVerificationService(
       {} as never,
-      { isConfigured: () => true } as never,
       { isConfigured: () => false } as never,
       {} as never,
     );
@@ -114,10 +98,6 @@ describe('RewardsService provider-pending topups', () => {
 
   beforeEach(() => {
     process.env = { ...originalEnv };
-    process.env.NG_REWARDS_AIRTIME_PROVIDER = 'monnify';
-    process.env.MONNIFY_API_KEY = 'key';
-    process.env.MONNIFY_SECRET_KEY = 'secret';
-    process.env.MONNIFY_CONTRACT_CODE = 'contract';
   });
 
   afterEach(() => {
@@ -134,13 +114,15 @@ describe('RewardsService provider-pending topups', () => {
     updateMock = jest.fn().mockResolvedValue({});
     purchaseAirtime = jest.fn().mockResolvedValue(purchaseResult);
     const dataSource = {
-      getRepository: jest.fn(() => ({ update: updateMock })),
+      getRepository: jest.fn(() => ({
+        update: updateMock,
+        findOne: jest.fn().mockResolvedValue({ name: 'Acme' }),
+      })),
     } as unknown as DataSource;
 
     return {
       dataSource,
-      nombaBillApi: { isConfigured: () => false } as never,
-      monnifyBillApi: {
+      nombaBillApi: {
         isConfigured: () => true,
         purchaseAirtime,
         purchaseDataBundle: jest.fn(),
@@ -165,15 +147,13 @@ describe('RewardsService provider-pending topups', () => {
   } as any;
 
   it('keeps a provider-pending vend in PROCESSING with a fresh recovery lease', async () => {
-    const deps = makeDeps({ success: false, transactionId: 'mfy-9', status: 'PENDING' });
+    const deps = makeDeps({
+      success: false,
+      transactionId: 'nomba-9',
+      status: 'PENDING',
+    });
 
-    await fulfillNombaTopup(
-      deps.dataSource,
-      deps.nombaBillApi,
-      deps.monnifyBillApi,
-      redemption,
-      claimInput,
-    );
+    await fulfillNombaTopup(deps.dataSource, deps.nombaBillApi, redemption, claimInput);
 
     expect(updateMock).toHaveBeenCalledWith(
       'redemption-9',
@@ -185,52 +165,15 @@ describe('RewardsService provider-pending topups', () => {
   });
 
   it('throws for a confirmed failed vend so the caller refunds instead', async () => {
-    const deps = makeDeps({ success: false, transactionId: null, status: 'FAILED' });
+    const deps = makeDeps({
+      success: false,
+      transactionId: null,
+      status: 'FAILED',
+    });
 
     await expect(
-      fulfillNombaTopup(
-        deps.dataSource,
-        deps.nombaBillApi,
-        deps.monnifyBillApi,
-        redemption,
-        claimInput,
-      ),
+      fulfillNombaTopup(deps.dataSource, deps.nombaBillApi, redemption, claimInput),
     ).rejects.toThrow(/purchase failed: status FAILED/i);
     expect(updateMock).not.toHaveBeenCalled();
-  });
-
-  it('passes the selected plan code through to the provider for data bundles', async () => {
-    updateMock = jest.fn().mockResolvedValue({});
-    const purchaseDataBundle = jest
-      .fn()
-      .mockResolvedValue({ success: true, transactionId: 'tx-data', status: 'SUCCESS' });
-    const dataSource = {
-      getRepository: jest.fn(() => ({ update: updateMock })),
-    } as unknown as DataSource;
-
-    await fulfillNombaTopup(
-      dataSource,
-      { isConfigured: () => false } as never,
-      {
-        isConfigured: () => true,
-        purchaseAirtime: jest.fn(),
-        purchaseDataBundle,
-        listDataPlans: jest.fn(),
-      } as never,
-      redemption,
-      {
-        ...claimInput,
-        topupKind: 'data',
-        dataPlanCode: '19882',
-      },
-    );
-
-    expect(purchaseDataBundle).toHaveBeenCalledWith(
-      expect.objectContaining({ dataPlanCode: '19882', merchantTxRef: 'redemption-9' }),
-    );
-    expect(updateMock).toHaveBeenCalledWith(
-      'redemption-9',
-      expect.objectContaining({ status: 'SUCCESS' }),
-    );
   });
 });

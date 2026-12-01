@@ -43,7 +43,11 @@ describe('getPerSeatMonthlyPrice', () => {
   });
 
   it('falls back to monthlyPrice', () => {
-    const plan = { monthlyPrice: 99, regionalConfig: {}, config: {} } as PlanPrice;
+    const plan = {
+      monthlyPrice: 99,
+      regionalConfig: {},
+      config: {},
+    } as PlanPrice;
     expect(getPerSeatMonthlyPrice(plan)).toBe(99);
   });
 });

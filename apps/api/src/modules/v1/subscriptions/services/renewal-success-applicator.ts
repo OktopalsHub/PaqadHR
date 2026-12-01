@@ -60,7 +60,9 @@ export class RenewalSuccessApplicator {
     billingPeriodAnchor?: Date,
     _attemptCount = 0,
   ): Promise<void> {
-    const subscription = await this.subscriptionRepo.findOne({ where: { tenantId } });
+    const subscription = await this.subscriptionRepo.findOne({
+      where: { tenantId },
+    });
     if (
       !subscription ||
       ![SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE].includes(subscription.status)
@@ -102,7 +104,12 @@ export class RenewalSuccessApplicator {
 
     await this.dataSource.transaction(async (manager) => {
       const billingEventRepo = manager.getRepository(BillingEvent);
-      if (await billingEventRepo.findOne({ where: { eventId: payment.eventId, provider } })) return;
+      if (
+        await billingEventRepo.findOne({
+          where: { eventId: payment.eventId, provider },
+        })
+      )
+        return;
       const subscriptionRepo = manager.getRepository(TenantSubscription);
       const locked = await subscriptionRepo.findOne({
         where: { tenantId },
@@ -161,13 +168,22 @@ export class RenewalSuccessApplicator {
     provider: BillingProvider = BillingProvider.NOMBA,
     leaseMs = RENEWAL_CLAIM_LEASE_MS,
   ): Promise<boolean> {
-    const payload = { ...claim, status: 'pending', claimedAt: new Date().toISOString() };
+    const payload = {
+      ...claim,
+      status: 'pending',
+      claimedAt: new Date().toISOString(),
+    };
     const inserted = await this.dataSource
       .getRepository(BillingEvent)
       .createQueryBuilder()
       .insert()
       .into(BillingEvent)
-      .values({ eventId: periodEventId, provider, eventType: 'renewal_period', payload })
+      .values({
+        eventId: periodEventId,
+        provider,
+        eventType: 'renewal_period',
+        payload,
+      })
       .orIgnore()
       .returning('id')
       .execute();

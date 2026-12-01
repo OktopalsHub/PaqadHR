@@ -250,14 +250,12 @@ export class SettingsWriterService {
   }
 
   private prepareBillingSettingsForPersistence(billing: BillingSettings): BillingSettings {
-    const identityBvn = billing.identityBvn ?? billing.monnifyBvn;
-    const identityNin = billing.identityNin ?? billing.monnifyNin;
+    const identityBvn = billing.identityBvn;
+    const identityNin = billing.identityNin;
     return {
       ...billing,
       identityBvn: this.encryptIfNeeded(identityBvn),
       identityNin: this.encryptIfNeeded(identityNin),
-      monnifyBvn: undefined,
-      monnifyNin: undefined,
       hasIdentityBvn: undefined,
       hasIdentityNin: undefined,
     };

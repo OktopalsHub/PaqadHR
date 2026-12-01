@@ -29,7 +29,9 @@ describe('PaymentMethodVerificationService review notifications', () => {
       { assertOtpProof: jest.fn() } as never,
       auditLogsService as never,
       notificationHelper as never,
-      { ensureOrVerifyPasscode: jest.fn().mockResolvedValue(undefined) } as never,
+      {
+        ensureOrVerifyPasscode: jest.fn().mockResolvedValue(undefined),
+      } as never,
       { isEncrypted: () => false, decrypt: (v: string) => v } as never,
       productAnalytics as never,
     );
@@ -73,7 +75,10 @@ describe('PaymentMethodVerificationService review notifications', () => {
     expect(notificationHelper.sendPaymentMethodSubmittedAdminNotification).toHaveBeenCalledWith(
       ['admin-colleague', 'owner-1'],
       'tenant-1',
-      expect.objectContaining({ employeeName: 'Ada Lovelace', paymentMethodId: 'pm-1' }),
+      expect.objectContaining({
+        employeeName: 'Ada Lovelace',
+        paymentMethodId: 'pm-1',
+      }),
     );
   });
 
@@ -91,8 +96,14 @@ describe('PaymentMethodVerificationService review notifications', () => {
     expect(memberRepo.find).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.arrayContaining([
-          expect.objectContaining({ role: TenantMemberRole.ADMIN, isActive: true }),
-          expect.objectContaining({ role: TenantMemberRole.OWNER, isActive: true }),
+          expect.objectContaining({
+            role: TenantMemberRole.ADMIN,
+            isActive: true,
+          }),
+          expect.objectContaining({
+            role: TenantMemberRole.OWNER,
+            isActive: true,
+          }),
         ]),
       }),
     );

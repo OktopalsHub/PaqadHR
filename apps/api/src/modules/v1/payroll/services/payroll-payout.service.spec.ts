@@ -1,7 +1,6 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { PaymentProvider } from 'src/common/enums/payment-provider.enum';
 import { PayrollItemStatus } from 'src/common/enums/payroll-item-status.enum';
-import type { NoahApiService } from 'src/common/services/noah-api.service';
 import type { NombaTransferApiService } from 'src/common/services/nomba-transfer-api.service';
 import type { PaymentProviderFactoryService } from 'src/common/services/payment-provider-factory.service';
 import type { Repository } from 'typeorm';
@@ -63,21 +62,6 @@ describe('PayrollPayoutService', () => {
       getTransactionStatus: jest.fn(),
     } as unknown as NombaTransferApiService;
 
-    const noahApi = {
-      verifyWebhookSignature: jest.fn(),
-      parseTransferWebhook: jest.fn(),
-      verifyTransaction: jest.fn(),
-    } as unknown as NoahApiService;
-
-    const monnifyApi = {
-      getDisbursementStatus: jest.fn(),
-    };
-
-    const fincraApi = {
-      parsePayoutWebhook: jest.fn(),
-      getPayoutStatus: jest.fn(),
-    };
-
     const payrollItemRepository = {
       findOne: jest.fn(),
       find: jest.fn().mockResolvedValue([]),
@@ -128,15 +112,6 @@ describe('PayrollPayoutService', () => {
             },
           };
         }
-        if (provider === PaymentProvider.MONNIFY) {
-          return {
-            provider,
-            queryStatus: async (transactionId: string) => {
-              const result = await monnifyApi.getDisbursementStatus(transactionId);
-              return result?.status ? result : null;
-            },
-          };
-        }
         return undefined;
       }),
     } as unknown as PaymentProviderFactoryService;
@@ -161,9 +136,6 @@ describe('PayrollPayoutService', () => {
       service,
       webhookEventRepository,
       nombaTransferApi,
-      noahApi,
-      monnifyApi,
-      fincraApi,
       payrollItemRepository,
       payrollItemRepo,
       payrollRunRepository,

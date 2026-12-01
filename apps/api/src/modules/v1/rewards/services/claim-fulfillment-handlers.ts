@@ -1,10 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { formatNombaSenderName } from 'src/common/config/nomba.config';
-import { PaymentProvider } from 'src/common/enums/payment-provider.enum';
-import { MonnifyBillApiService } from 'src/common/services/monnify-bill-api.service';
 import { NombaBillApiService } from 'src/common/services/nomba-bill-api.service';
 import { TremendousApiService } from 'src/common/services/tremendous-api.service';
-import { resolveNgRewardsAirtimeProvider } from 'src/common/utils/ng-money-provider.util';
 import { DataSource } from 'typeorm';
 
 import { EmailTemplateService } from '../../notifications/services/email-template.service';
@@ -17,10 +14,6 @@ import type { ClaimInput } from './claim-verification.service';
 import { RewardsCatalogService } from './rewards-catalog.service';
 
 const logger = new Logger('ClaimFulfillmentHandlers');
-
-function useMonnifyNgBills(): boolean {
-  return resolveNgRewardsAirtimeProvider() === PaymentProvider.MONNIFY;
-}
 
 export async function fulfillTremendous(
   dataSource: DataSource,
@@ -117,55 +110,39 @@ export async function fulfillTremendous(
 export async function fulfillNombaTopup(
   dataSource: DataSource,
   nombaBillApi: NombaBillApiService,
-  monnifyBillApi: MonnifyBillApiService,
   redemption: RewardRedemption,
   input: ClaimInput,
 ): Promise<void> {
   if (!input.recipientPhone || !input.airtimeNetwork)
     throw new Error('Phone number and network are required for mobile top-up');
   const isData = input.topupKind === 'data';
-  let result: { success: boolean; transactionId: string | null; status: string };
-  if (useMonnifyNgBills()) {
-    result = isData
-      ? await monnifyBillApi.purchaseDataBundle({
-          amount: redemption.currencyValue,
-          phoneNumber: input.recipientPhone,
-          network: input.airtimeNetwork,
-          merchantTxRef: redemption.id,
-          dataPlanCode: input.dataPlanCode,
-        })
-      : await monnifyBillApi.purchaseAirtime({
-          amount: redemption.currencyValue,
-          phoneNumber: input.recipientPhone,
-          network: input.airtimeNetwork,
-          merchantTxRef: redemption.id,
-        });
-  } else {
-    const tenant = await dataSource
-      .getRepository(Tenant)
-      .findOne({ where: { id: redemption.tenantId }, select: { name: true } });
-    const senderName = formatNombaSenderName(tenant?.name);
-    result = isData
-      ? await nombaBillApi.purchaseDataBundle({
-          amount: redemption.currencyValue,
-          phoneNumber: input.recipientPhone,
-          network: input.airtimeNetwork,
-          merchantTxRef: redemption.id,
-          senderName,
-        })
-      : await nombaBillApi.purchaseAirtime({
-          amount: redemption.currencyValue,
-          phoneNumber: input.recipientPhone,
-          network: input.airtimeNetwork,
-          merchantTxRef: redemption.id,
-          senderName,
-        });
-  }
+  const tenant = await dataSource
+    .getRepository(Tenant)
+    .findOne({ where: { id: redemption.tenantId }, select: { name: true } });
+  const senderName = formatNombaSenderName(tenant?.name);
+  const result = isData
+    ? await nombaBillApi.purchaseDataBundle({
+        amount: redemption.currencyValue,
+        phoneNumber: input.recipientPhone,
+        network: input.airtimeNetwork,
+        merchantTxRef: redemption.id,
+        senderName,
+      })
+    : await nombaBillApi.purchaseAirtime({
+        amount: redemption.currencyValue,
+        phoneNumber: input.recipientPhone,
+        network: input.airtimeNetwork,
+        merchantTxRef: redemption.id,
+        senderName,
+      });
   const kind = isData ? 'data bundle' : 'airtime';
   if (result.success) {
     await dataSource.getRepository(RewardRedemption).update(redemption.id, {
       status: 'SUCCESS' as RedemptionStatus,
-      providerRef: { ...redemption.providerRef, txRef: result.transactionId ?? undefined },
+      providerRef: {
+        ...redemption.providerRef,
+        txRef: result.transactionId ?? undefined,
+      },
       voucher: {
         instructions: `${isData ? 'Data bundle' : 'Airtime'} of ${redemption.currencyCode} ${redemption.currencyValue} sent to ${input.recipientPhone}`,
       },
@@ -177,8 +154,13 @@ export async function fulfillNombaTopup(
     throw new Error(`${kind} purchase failed: status ${result.status}`);
   await dataSource.getRepository(RewardRedemption).update(redemption.id, {
     status: 'PROCESSING' as RedemptionStatus,
-    providerRef: { ...redemption.providerRef, txRef: result.transactionId ?? undefined },
-    voucher: { instructions: `Your ${kind} is being confirmed with the network.` },
+    providerRef: {
+      ...redemption.providerRef,
+      txRef: result.transactionId ?? undefined,
+    },
+    voucher: {
+      instructions: `Your ${kind} is being confirmed with the network.`,
+    },
     processingStartedAt: () => 'NOW()',
   });
 }
@@ -186,7 +168,6 @@ export async function fulfillNombaTopup(
 export async function fulfillNombaUtility(
   dataSource: DataSource,
   nombaBillApi: NombaBillApiService,
-  monnifyBillApi: MonnifyBillApiService,
   redemption: RewardRedemption,
   input: ClaimInput,
 ): Promise<void> {
@@ -199,13 +180,14 @@ export async function fulfillNombaUtility(
     serviceType: input.serviceType as 'PREPAID' | 'POSTPAID',
     merchantTxRef: redemption.id,
   };
-  const result = useMonnifyNgBills()
-    ? await monnifyBillApi.purchaseElectricity(purchaseInput)
-    : await nombaBillApi.purchaseElectricity(purchaseInput);
+  const result = await nombaBillApi.purchaseElectricity(purchaseInput);
   if (result.success) {
     await dataSource.getRepository(RewardRedemption).update(redemption.id, {
       status: 'SUCCESS' as RedemptionStatus,
-      providerRef: { ...redemption.providerRef, txRef: result.transactionId ?? undefined },
+      providerRef: {
+        ...redemption.providerRef,
+        txRef: result.transactionId ?? undefined,
+      },
       voucher: {
         code: result.token || undefined,
         instructions: result.token
@@ -220,8 +202,13 @@ export async function fulfillNombaUtility(
     throw new Error(`Electricity purchase failed: status ${result.status}`);
   await dataSource.getRepository(RewardRedemption).update(redemption.id, {
     status: 'PROCESSING' as RedemptionStatus,
-    providerRef: { ...redemption.providerRef, txRef: result.transactionId ?? undefined },
-    voucher: { instructions: 'Your utility payment is being confirmed with the provider.' },
+    providerRef: {
+      ...redemption.providerRef,
+      txRef: result.transactionId ?? undefined,
+    },
+    voucher: {
+      instructions: 'Your utility payment is being confirmed with the provider.',
+    },
     processingStartedAt: () => 'NOW()',
   });
 }

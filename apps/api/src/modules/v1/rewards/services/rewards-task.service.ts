@@ -21,14 +21,19 @@ export class RewardsTaskService {
   async listTasks(tenantId: string, memberId: string) {
     const taskRepo = this.dataSource.getRepository(Task);
     const submissionRepo = this.dataSource.getRepository(TaskSubmission);
-    const tasks = await taskRepo.find({ where: { tenantId }, order: { createdAt: 'ASC' } });
+    const tasks = await taskRepo.find({
+      where: { tenantId },
+      order: { createdAt: 'ASC' },
+    });
 
     if (tasks.length === 0) {
       await this.templatesService.ensureDefaultTasks(tenantId);
       return this.listTasks(tenantId, memberId);
     }
 
-    const submissions = await submissionRepo.find({ where: { tenantId, memberId } });
+    const submissions = await submissionRepo.find({
+      where: { tenantId, memberId },
+    });
     return tasks.map((task) => {
       const taskSubs = submissions
         .filter((s) => s.taskId === task.id)
@@ -69,7 +74,9 @@ export class RewardsTaskService {
     const submissionRepo = this.dataSource.getRepository(TaskSubmission);
     const taskRepo = this.dataSource.getRepository(Task);
     const memberRepo = this.dataSource.getRepository(TenantMember);
-    const actor = await memberRepo.findOne({ where: { id: actorId, tenantId } });
+    const actor = await memberRepo.findOne({
+      where: { id: actorId, tenantId },
+    });
     const isAdminOrOwner = ['admin', 'owner'].includes(actor?.role?.toLowerCase() ?? '');
     const submissions = await submissionRepo.find({
       where: { tenantId, status: 'pending' },
@@ -79,9 +86,10 @@ export class RewardsTaskService {
     const tasks = await taskRepo.find({ where: { tenantId } });
     let manageableIds: Set<string> | null = null;
     if (!isAdminOrOwner) {
-      const subs = await this.dataSource
-        .getRepository(Employment)
-        .find({ where: { reportsToId: actorId, tenantId }, select: { tenantMemberId: true } });
+      const subs = await this.dataSource.getRepository(Employment).find({
+        where: { reportsToId: actorId, tenantId },
+        select: { tenantMemberId: true },
+      });
       manageableIds = new Set(subs.map((e) => e.tenantMemberId));
     }
     const visible = submissions.filter((s) => {

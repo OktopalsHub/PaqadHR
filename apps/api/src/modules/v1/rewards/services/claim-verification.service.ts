@@ -1,11 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { PaymentProvider } from 'src/common/enums/payment-provider.enum';
 import type { RewardsSettings } from 'src/common/interfaces/rewards-settings.interface';
-import { MonnifyBillApiService } from 'src/common/services/monnify-bill-api.service';
 import { NombaBillApiService } from 'src/common/services/nomba-bill-api.service';
-import { resolveNgRewardsAirtimeProvider } from 'src/common/utils/ng-money-provider.util';
 
 import { SubscriptionsService } from '../../subscriptions/services/subscriptions.service';
 import { RewardRedemption, type RewardType } from '../entities/reward-redemption.entity';
@@ -45,20 +42,12 @@ export class ClaimVerificationService {
   constructor(
     private readonly catalogService: RewardsCatalogService,
     private readonly nombaBillApi: NombaBillApiService,
-    private readonly monnifyBillApi: MonnifyBillApiService,
     private readonly subscriptionsService: SubscriptionsService,
   ) {}
 
-  private useMonnifyNgBills(): boolean {
-    return resolveNgRewardsAirtimeProvider() === PaymentProvider.MONNIFY;
-  }
-
   assertNgNombaRouting(input: ClaimInput, settings: RewardsSettings): void {
     if (input.rewardType === 'NOMBA_AIRTIME' || input.rewardType === 'NOMBA_UTILITY') {
-      const configured = this.useMonnifyNgBills()
-        ? this.monnifyBillApi.isConfigured()
-        : this.nombaBillApi.isConfigured();
-      if (!configured)
+      if (!this.nombaBillApi.isConfigured())
         throw new BadRequestException('Nigeria redemptions are temporarily unavailable.');
     }
   }
@@ -88,7 +77,12 @@ export class ClaimVerificationService {
     const processingFee = Number((amount * (feePercentage / 100)).toFixed(2));
     const totalTenantDebit = Number((amount + processingFee).toFixed(2));
     const pointsCost = Math.ceil(totalTenantDebit * settings.pointsExchangeRate);
-    return { pointsCost, totalTenantDebit, currencyValue: amount, processingFee };
+    return {
+      pointsCost,
+      totalTenantDebit,
+      currencyValue: amount,
+      processingFee,
+    };
   }
 
   async calculatePointsCost(

@@ -8,7 +8,7 @@ export const SUPPORTED_CRYPTO_CURRENCIES = ['USDT', 'USDC'] as const;
 
 export type SupportedCryptoCurrency = (typeof SUPPORTED_CRYPTO_CURRENCIES)[number];
 
-/** Noah production network names allowed per currency (case-insensitive match). */
+/** Production network names allowed per currency (case-insensitive match). */
 export const CRYPTO_NETWORKS_BY_CURRENCY: Record<SupportedCryptoCurrency, readonly string[]> = {
   USDC: ['Ethereum', 'Base', 'PolygonPos', 'Solana', 'Celo', 'Gnosis', 'FlowEvm'],
   USDT: ['Ethereum'],
@@ -38,11 +38,11 @@ export function isCryptoCurrency(value: string): boolean {
 }
 
 /**
- * Native L1 assets that Noah withdraws. None are supported any more — stablecoins only.
+ * Native L1 assets. None are supported any more — stablecoins only.
  * Retained as an explicit predicate so the provider-routing call sites stay total and any
  * future native-asset support has one obvious place to opt back in.
  */
-export function isNoahNativeCryptoCurrency(value: string): boolean {
+export function isNativeCryptoCurrency(value: string): boolean {
   const code = value.toUpperCase();
   return code === 'BTC' || code === 'ETH' || code === 'SOL';
 }

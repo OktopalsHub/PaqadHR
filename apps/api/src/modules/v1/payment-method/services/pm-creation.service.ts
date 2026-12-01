@@ -31,7 +31,8 @@ import {
 export class PmCreationService {
   private readonly logger = new Logger(PmCreationService.name);
   constructor(
-    @InjectRepository(PaymentMethod) private readonly repo: Repository<PaymentMethod>,
+    @InjectRepository(PaymentMethod)
+    private readonly repo: Repository<PaymentMethod>,
     private readonly encryptionService: EncryptionService,
     private readonly auditLogsService: AuditLogsService,
     private readonly paymentSecurityService: PaymentSecurityService,
@@ -65,7 +66,9 @@ export class PmCreationService {
       if (dto.passcode?.length !== 6)
         throw new BadRequestException('Passcode must be exactly 6 characters');
       await this.paymentSecurityService.ensureOrVerifyPasscode(memberId, tenantId, dto.passcode);
-      const existingCount = await this.repo.count({ where: { tenantId, memberId } });
+      const existingCount = await this.repo.count({
+        where: { tenantId, memberId },
+      });
       const makePrimary = Boolean(dto.isPrimary) || existingCount === 0;
 
       const status = PaymentMethodStatus.DRAFT;
@@ -157,7 +160,9 @@ export class PmCreationService {
     dto: UpdatePaymentMethodDto,
   ): Promise<PaymentMethod> {
     this.authService.assertOtpProof(dto.otpProof, userId, 'payment_method');
-    const pm = await this.repo.findOne({ where: { id: paymentMethodId, tenantId, memberId } });
+    const pm = await this.repo.findOne({
+      where: { id: paymentMethodId, tenantId, memberId },
+    });
     if (!pm) throw new NotFoundException('Payment method not found');
     await this.paymentSecurityService.ensureOrVerifyPasscode(
       memberId,
@@ -229,7 +234,9 @@ export class PmCreationService {
     memberId: string,
     passcode?: string,
   ): Promise<void> {
-    const pm = await this.repo.findOne({ where: { id: paymentMethodId, tenantId, memberId } });
+    const pm = await this.repo.findOne({
+      where: { id: paymentMethodId, tenantId, memberId },
+    });
     if (!pm) throw new NotFoundException('Payment method not found');
     if (!passcode)
       throw new BadRequestException('Passcode is required to delete this payment method');
@@ -260,7 +267,9 @@ export class PmCreationService {
     memberId: string,
     passcode: string,
   ): Promise<PaymentMethod> {
-    const pm = await this.repo.findOne({ where: { id: paymentMethodId, tenantId, memberId } });
+    const pm = await this.repo.findOne({
+      where: { id: paymentMethodId, tenantId, memberId },
+    });
     if (!pm) throw new NotFoundException('Payment method not found');
     if (pm.status === PaymentMethodStatus.SUSPENDED) {
       throw new BadRequestException('Cannot set a deleted payment method as primary');

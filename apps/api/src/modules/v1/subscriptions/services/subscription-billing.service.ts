@@ -153,7 +153,4 @@ export class SubscriptionBillingService {
   processBachsPayload(payload: unknown) {
     return this.webhookDispatcher.processBachsPayload(payload);
   }
-  processMonnifyPayload(payload: unknown) {
-    return this.webhookDispatcher.processMonnifyPayload(payload);
-  }
 }

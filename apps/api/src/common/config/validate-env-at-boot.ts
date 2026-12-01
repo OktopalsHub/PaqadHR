@@ -6,9 +6,6 @@ import {
   collectConfigErrors,
   collectCookieErrors,
   collectCriticalErrors,
-  collectFincraErrors,
-  collectMonnifyErrors,
-  collectNoahErrors,
   collectNombaErrors,
   collectPayrollErrors,
   collectPm2Warnings,
@@ -19,12 +16,6 @@ import {
   resolveNgRewardsDepositProvider,
   resolveRewardsGiftCardProvider,
 } from './env-validation-rules';
-import {
-  isMonnifyLive,
-  MONNIFY_PRODUCTION_BASE_URL,
-  MONNIFY_SANDBOX_BASE_URL,
-} from './monnify.config';
-import { getNoahSigningPrivateKeyValidationWarning } from './noah.config';
 
 export function validateEnvAtBoot(): void {
   const logger = new Logger('EnvValidation');
@@ -45,18 +36,6 @@ export function validateEnvAtBoot(): void {
   const nomba = collectNombaErrors(isProduction);
   errors.push(...nomba.errors);
   warnings.push(...nomba.warnings);
-
-  const monnify = collectMonnifyErrors(isProduction, ngPayrollProvider, ngRewardsAirtimeProvider);
-  errors.push(...monnify.errors);
-  warnings.push(...monnify.warnings);
-
-  const noah = collectNoahErrors();
-  errors.push(...noah.errors);
-  warnings.push(...noah.warnings);
-
-  const fincra = collectFincraErrors(isProduction);
-  errors.push(...fincra.errors);
-  warnings.push(...fincra.warnings);
 
   const pm2 = collectPm2Warnings(isProduction);
   errors.push(...pm2.errors);
@@ -91,25 +70,15 @@ export function validateEnvAtBoot(): void {
 
   const intlPayrollProvider = resolveIntlPayrollProvider();
   const intlRewardsDepositProvider = resolveIntlRewardsDepositProvider();
-  if (
-    intlPayrollProvider !== 'noah' &&
-    intlPayrollProvider !== 'fincra' &&
-    intlPayrollProvider !== 'bachs'
-  ) {
-    warnings.push('INTL_PAYROLL_PROVIDER must be noah, fincra, or bachs');
+  if (intlPayrollProvider !== 'bachs') {
+    warnings.push('INTL_PAYROLL_PROVIDER must be bachs');
   }
-  if (intlRewardsDepositProvider !== 'noah' && intlRewardsDepositProvider !== 'fincra') {
-    warnings.push('INTL_REWARDS_DEPOSIT_PROVIDER must be noah or fincra');
+  if (intlRewardsDepositProvider !== 'bachs') {
+    warnings.push('INTL_REWARDS_DEPOSIT_PROVIDER must be bachs');
   }
-  if (intlPayrollProvider === 'fincra' && !isFincraConfigured()) {
-    warnings.push('INTL_PAYROLL_PROVIDER=fincra but FINCRA_API_KEY is not set');
-  }
-  if (intlPayrollProvider === 'bachs' && !process.env.BACHS_SECRET_KEY?.trim()) {
-    warnings.push('INTL_PAYROLL_PROVIDER=bachs but BACHS_SECRET_KEY is not set');
-  }
-  if (intlRewardsDepositProvider === 'fincra' && !isFincraCheckoutConfigured()) {
+  if (!process.env.BACHS_SECRET_KEY?.trim()) {
     warnings.push(
-      'INTL_REWARDS_DEPOSIT_PROVIDER=fincra but FINCRA_API_KEY and FINCRA_PUBLIC_KEY must both be set',
+      'BACHS_SECRET_KEY is not set — international legacy payouts and deposits are unavailable',
     );
   }
 
@@ -124,15 +93,6 @@ export function validateEnvAtBoot(): void {
   ) {
     warnings.push('BILLING_*_PROVIDER=bachs but BACHS_SECRET_KEY is empty');
   }
-  if (process.env.BILLING_NG_PROVIDER === 'monnify' && !process.env.MONNIFY_API_KEY?.trim()) {
-    warnings.push('BILLING_NG_PROVIDER=monnify but MONNIFY_API_KEY is empty');
-  }
-  if (ngPayrollProvider === 'monnify' && !process.env.MONNIFY_API_KEY?.trim()) {
-    warnings.push('NG_PAYROLL_PROVIDER=monnify but MONNIFY_API_KEY is empty');
-  }
-  if (ngPayrollProvider === 'fincra' && !isFincraConfigured()) {
-    warnings.push('NG_PAYROLL_PROVIDER=fincra but FINCRA_API_KEY is not set');
-  }
   if (ngPayrollProvider === 'bachs' && !isBachsConfigured()) {
     warnings.push('NG_PAYROLL_PROVIDER=bachs but BACHS_SECRET_KEY is empty');
   }
@@ -141,24 +101,8 @@ export function validateEnvAtBoot(): void {
       'NG_REWARDS_DEPOSIT_PROVIDER=bachs but BACHS_WALLET_TOPUP_PRODUCT_NGN is empty — run sync:bachs-wallet-products',
     );
   }
-  if (ngRewardsAirtimeProvider === 'monnify' && !process.env.MONNIFY_API_KEY?.trim()) {
-    warnings.push('NG_REWARDS_AIRTIME_PROVIDER=monnify but MONNIFY_API_KEY is empty');
-  }
-  if (ngRewardsAirtimeProvider !== 'nomba' && ngRewardsAirtimeProvider !== 'monnify') {
-    warnings.push('NG_REWARDS_AIRTIME_PROVIDER must be nomba or monnify');
-  }
-
-  if (isProduction) {
-    logger.log(
-      isMonnifyLive()
-        ? `Monnify live mode (MONNIFY_LIVE=true → ${MONNIFY_PRODUCTION_BASE_URL} unless MONNIFY_BASE_URL overrides)`
-        : `Monnify sandbox mode (MONNIFY_LIVE≠true → ${MONNIFY_SANDBOX_BASE_URL} unless MONNIFY_BASE_URL overrides)`,
-    );
-  }
-
-  const noahSigningWarning = getNoahSigningPrivateKeyValidationWarning();
-  if (noahSigningWarning) {
-    warnings.push(noahSigningWarning);
+  if (ngRewardsAirtimeProvider !== 'nomba') {
+    warnings.push('NG_REWARDS_AIRTIME_PROVIDER must be nomba');
   }
 
   for (const warning of warnings) {
@@ -176,12 +120,4 @@ export function validateEnvAtBoot(): void {
 
 function isBachsConfigured(): boolean {
   return Boolean(getBachsSecretKey());
-}
-
-function isFincraConfigured(): boolean {
-  return Boolean(process.env.FINCRA_API_KEY?.trim());
-}
-
-function isFincraCheckoutConfigured(): boolean {
-  return Boolean(process.env.FINCRA_API_KEY?.trim() && process.env.FINCRA_PUBLIC_KEY?.trim());
 }

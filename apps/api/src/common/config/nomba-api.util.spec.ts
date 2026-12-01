@@ -28,7 +28,10 @@ describe('nomba-api.util', () => {
 
   it('prefers expiresAt over expires_in', () => {
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
-    const resolved = resolveNombaTokenExpiresAtMs({ expiresAt, expires_in: 3600 });
+    const resolved = resolveNombaTokenExpiresAtMs({
+      expiresAt,
+      expires_in: 3600,
+    });
     expect(resolved).toBeLessThan(Date.now() + 30 * 60 * 1000);
     expect(resolved).toBeGreaterThan(Date.now() + 20 * 60 * 1000);
   });

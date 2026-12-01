@@ -72,7 +72,12 @@ export type SubscriptionWebhookEvent =
       externalSubscriptionId?: string;
       eventId: string;
     }
-  | { kind: 'subscription.updated'; reference: string; quantity?: number; status?: string }
+  | {
+      kind: 'subscription.updated';
+      reference: string;
+      quantity?: number;
+      status?: string;
+    }
   | { kind: 'ignored'; event: string };
 
 export interface SubscriptionSyncData {

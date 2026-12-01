@@ -43,7 +43,10 @@ export class PostgresRateLimitStore implements Store {
          RETURNING count, expires_at`,
         [this.bucket(key), String(this.windowMs)],
       );
-      return { totalHits: Number(row.count), resetTime: new Date(row.expires_at) };
+      return {
+        totalHits: Number(row.count),
+        resetTime: new Date(row.expires_at),
+      };
     } catch (error) {
       this.logger.error(
         `Rate limit store unavailable, using memory: ${error instanceof Error ? error.message : error}`,

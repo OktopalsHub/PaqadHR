@@ -31,7 +31,9 @@ export class SubscriptionBillingController {
   @Get('tenant/:tenantId/billing-overview')
   @UseGuards(TenantMemberGuard, TenantRoleGuard)
   @Roles(TenantMemberRole.OWNER, TenantMemberRole.ADMIN, TenantMemberRole.MEMBER)
-  @ApiOperation({ summary: 'Server-side billing overview with per-seat plan quotes' })
+  @ApiOperation({
+    summary: 'Server-side billing overview with per-seat plan quotes',
+  })
   getBillingOverview(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Req() req: IAuthenticatedMemberRequest,
@@ -49,7 +51,9 @@ export class SubscriptionBillingController {
   @UseGuards(TenantMemberGuard, TenantRoleGuard, BillingGatewayGuard)
   @Roles(TenantMemberRole.OWNER, TenantMemberRole.ADMIN)
   @RateLimit(RateLimitPresets.SENSITIVE)
-  @ApiOperation({ summary: 'Start Nomba checkout (server resolves price and seat count)' })
+  @ApiOperation({
+    summary: 'Start Nomba checkout (server resolves price and seat count)',
+  })
   createCheckout(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: CreateSubscriptionCheckoutDto,

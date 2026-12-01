@@ -30,8 +30,10 @@ import { PmVerificationService } from './pm-verification.service';
 export class PaymentMethodService {
   private readonly logger = new Logger(PaymentMethodService.name);
   constructor(
-    @InjectRepository(PaymentMethod) private readonly repo: Repository<PaymentMethod>,
-    @InjectRepository(TenantMember) readonly _memberRepo: Repository<TenantMember>,
+    @InjectRepository(PaymentMethod)
+    private readonly repo: Repository<PaymentMethod>,
+    @InjectRepository(TenantMember)
+    readonly _memberRepo: Repository<TenantMember>,
     private readonly pmCreationService: PmCreationService,
     private readonly pmPasscodeService: PmPasscodeService,
     private readonly pmVerificationService: PmVerificationService,
@@ -156,7 +158,10 @@ export class PaymentMethodService {
       .where('pm.tenantId = :tenantId', { tenantId })
       .andWhere('pm.memberId = :memberId', { memberId })
       .andWhere('pm.status != :s', { s: PaymentMethodStatus.SUSPENDED });
-    if (currency) q.andWhere('pm.currency = :currency', { currency: currency.toUpperCase() });
+    if (currency)
+      q.andWhere('pm.currency = :currency', {
+        currency: currency.toUpperCase(),
+      });
     const methods = await q
       .orderBy('pm.isPrimary', 'DESC')
       .addOrderBy('pm.createdAt', 'DESC')
@@ -265,7 +270,10 @@ export class PaymentMethodService {
     await this.assertPaymentMethodAccess(tenantId, memberId, requesterMemberId, requesterRole);
     try {
       return this.toResponse(
-        await this.repo.findOne({ where: { tenantId, memberId }, order: { updatedAt: 'DESC' } }),
+        await this.repo.findOne({
+          where: { tenantId, memberId },
+          order: { updatedAt: 'DESC' },
+        }),
       );
     } catch (e) {
       this.logger.error(`Failed to find payment method for member ${memberId}`, e);

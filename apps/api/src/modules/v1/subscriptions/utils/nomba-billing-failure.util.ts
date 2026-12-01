@@ -24,7 +24,10 @@ export function mapNombaBillingFailure(raw: string | undefined | null): {
     text.includes('not sufficient') ||
     text.includes('declined')
   ) {
-    return { code: 'insufficient_funds', message: FAILURE_MESSAGES.insufficient_funds };
+    return {
+      code: 'insufficient_funds',
+      message: FAILURE_MESSAGES.insufficient_funds,
+    };
   }
   if (text.includes('expired') || text.includes('expir')) {
     return { code: 'card_expired', message: FAILURE_MESSAGES.card_expired };
@@ -41,7 +44,10 @@ export function mapNombaBillingFailure(raw: string | undefined | null): {
     };
   }
   if (text.includes('verification_failed') || text.includes('verify')) {
-    return { code: 'verification_failed', message: FAILURE_MESSAGES.verification_failed };
+    return {
+      code: 'verification_failed',
+      message: FAILURE_MESSAGES.verification_failed,
+    };
   }
   if (text.includes('renewal_payment_failed')) {
     return { code: 'unknown', message: FAILURE_MESSAGES.unknown };

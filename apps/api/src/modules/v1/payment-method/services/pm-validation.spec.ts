@@ -13,7 +13,7 @@ describe('assertAndCanonicalizeCryptoNetwork', () => {
     process.env = env;
   });
 
-  it('canonicalizes Noah network names', () => {
+  it('canonicalizes crypto network names', () => {
     expect(assertAndCanonicalizeCryptoNetwork('USDT', 'ethereum')).toBe('Ethereum');
     expect(assertAndCanonicalizeCryptoNetwork('USDC', 'base')).toBe('Base');
   });

@@ -18,11 +18,10 @@ const secretEntity = {
   paymentMethodLastFour: '4242',
   nombaSubscriptionId: 'nomba-secret',
   externalSubscriptionId: 'ext-secret',
-  noahCustomerId: 'noah-secret',
   paymentMethodId: 'pm-secret',
   lastPaymentFailureDetail: 'raw provider detail',
   usageMetrics: {
-    monnifyWalletCardToken: 'card-token-secret',
+    walletCardToken: 'card-token-secret',
     bachsPaymentMethodId: 'bachs-secret',
   },
   billingHistory: [{ invoiceId: 'inv-secret' }],
@@ -56,7 +55,12 @@ describe('toSubscriptionSummary', () => {
       status: 'active',
       paymentMethodBrand: 'visa',
       paymentMethodLastFour: '4242',
-      plan: { slug: 'pro', name: 'Pro', features: { a: true }, limits: { users: 10 } },
+      plan: {
+        slug: 'pro',
+        name: 'Pro',
+        features: { a: true },
+        limits: { users: 10 },
+      },
       planPrice: { currency: 'USD', monthlyPrice: 10, yearlyPrice: 100 },
     });
   });
@@ -67,8 +71,6 @@ describe('toSubscriptionSummary', () => {
       'secret',
       'nomba',
       'bachs',
-      'noah',
-      'monnify',
       'raw provider detail',
       'owner@acme.test',
       'usageMetrics',

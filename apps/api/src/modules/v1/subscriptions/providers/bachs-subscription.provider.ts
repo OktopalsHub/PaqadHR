@@ -68,7 +68,11 @@ export class BachsSubscriptionProvider implements ISubscriptionBillingProvider {
       : undefined;
 
     const billingCurrency = planPrice.currency.toUpperCase();
-    let result: { checkout_id: string; checkout_url: string; reference?: string };
+    let result: {
+      checkout_id: string;
+      checkout_url: string;
+      reference?: string;
+    };
     try {
       // Omit billing_currency for USD so org adaptive pricing can show a local chooser.
       // Pin NGN — Bachs adaptive pricing only converts USD-priced checkouts.

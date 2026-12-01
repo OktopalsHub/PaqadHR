@@ -1,9 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { PaymentProvider } from 'src/common/enums/payment-provider.enum';
-import { MonnifyBillApiService } from 'src/common/services/monnify-bill-api.service';
 import { NombaBillApiService } from 'src/common/services/nomba-bill-api.service';
 import { TremendousApiService } from 'src/common/services/tremendous-api.service';
-import { resolveNgRewardsAirtimeProvider } from 'src/common/utils/ng-money-provider.util';
 import { DataSource, In } from 'typeorm';
 
 import { RewardRedemption } from '../entities/reward-redemption.entity';
@@ -22,20 +19,18 @@ export class RewardsService {
     private readonly claimService: RewardsClaimService,
     private readonly taskService: RewardsTaskService,
     private readonly nombaBillApi: NombaBillApiService,
-    private readonly monnifyBillApi: MonnifyBillApiService,
     private readonly tremendousApi: TremendousApiService,
   ) {}
-
-  private useMonnifyNgBills(): boolean {
-    return resolveNgRewardsAirtimeProvider() === PaymentProvider.MONNIFY;
-  }
 
   async getCatalog(
     tenantId: string,
     options?: { includeAdminPricing?: boolean; countryCode?: string | null },
   ) {
     const { feePercentage } = await this.claimService.getSubscriptionFees(tenantId, '');
-    return this.catalogService.getCatalog(tenantId, { ...options, feePercentage });
+    return this.catalogService.getCatalog(tenantId, {
+      ...options,
+      feePercentage,
+    });
   }
   async syncCatalog(tenantId: string, options?: { force?: boolean }) {
     return this.catalogService.syncCatalog(tenantId, options);
@@ -69,7 +64,9 @@ export class RewardsService {
       [ids],
     );
     if (legacy.length === 0) return;
-    const rows = await repository.find({ where: { id: In(legacy.map((row) => row.id)) } });
+    const rows = await repository.find({
+      where: { id: In(legacy.map((row) => row.id)) },
+    });
     for (const row of rows) await repository.update(row.id, { voucher: row.voucher });
   }
   async getAllClaims(tenantId: string) {
@@ -94,7 +91,12 @@ export class RewardsService {
         createdAt: true,
         updatedAt: true,
         processingStartedAt: true,
-        member: { id: true, firstName: true, lastName: true, preferredName: true },
+        member: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          preferredName: true,
+        },
       },
     });
   }
@@ -161,20 +163,10 @@ export class RewardsService {
         airtime: this.nombaBillApi.isConfigured(),
         utility: this.nombaBillApi.isConfigured(),
       },
-      monnify: {
-        airtime: this.monnifyBillApi.isConfigured(),
-        utility: this.monnifyBillApi.isConfigured(),
-      },
     };
   }
 
   async listNombaDataPlans(network: string) {
-    if (this.useMonnifyNgBills()) {
-      if (!this.monnifyBillApi.isConfigured())
-        throw new BadRequestException('Data plans are temporarily unavailable.');
-      const plans = await this.monnifyBillApi.listDataPlans(network);
-      return plans.map(({ amount, plan, productCode }) => ({ amount, plan, productCode }));
-    }
     if (!this.nombaBillApi.isConfigured())
       throw new BadRequestException('Data plans are temporarily unavailable.');
     return this.nombaBillApi.listDataPlans(network);
@@ -182,11 +174,6 @@ export class RewardsService {
 
   async listUtilityBillers(countryCode: string) {
     if (countryCode.toUpperCase() === 'NG') {
-      if (this.useMonnifyNgBills()) {
-        if (!this.monnifyBillApi.isConfigured())
-          throw new BadRequestException('Utility billers are temporarily unavailable.');
-        return this.monnifyBillApi.listElectricityBillers();
-      }
       return [
         { id: 'EKEDC', name: 'Eko Electricity (EKEDC)' },
         { id: 'IKEDC', name: 'Ikeja Electricity (IKEDC)' },
@@ -212,9 +199,7 @@ export class RewardsService {
   ) {
     if (countryCode.toUpperCase() === 'NG') {
       const service = (serviceType || 'PREPAID') as 'PREPAID' | 'POSTPAID';
-      return this.useMonnifyNgBills()
-        ? this.monnifyBillApi.lookupElectricity(billerId, accountNumber, service)
-        : this.nombaBillApi.lookupElectricity(billerId, accountNumber, service);
+      return this.nombaBillApi.lookupElectricity(billerId, accountNumber, service);
     }
     return {
       customerName: 'Verified Account',

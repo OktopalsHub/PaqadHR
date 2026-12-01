@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { SubscriptionStatus } from 'src/common/enums/subscription.enum';
-import { In, LessThanOrEqual, Repository } from 'typeorm';
+import { LessThanOrEqual, Repository } from 'typeorm';
 
 import { NotificationHelperService } from '../../notifications/services/notification-helper.service';
 import { TenantMember } from '../../tenant-members/entities/tenant-member.entity';
@@ -19,7 +19,8 @@ export class RenewalLifecycleService {
     @InjectRepository(TenantSubscription)
     private readonly subscriptionRepo: Repository<TenantSubscription>,
     @InjectRepository(Tenant) private readonly tenantRepo: Repository<Tenant>,
-    @InjectRepository(TenantMember) private readonly tenantMemberRepo: Repository<TenantMember>,
+    @InjectRepository(TenantMember)
+    private readonly tenantMemberRepo: Repository<TenantMember>,
     private readonly billingEventStore: BillingEventStore,
     private readonly notificationHelper?: NotificationHelperService,
   ) {}
@@ -50,7 +51,11 @@ export class RenewalLifecycleService {
     await this.subscriptionRepo
       .createQueryBuilder()
       .update(TenantSubscription)
-      .set({ status: SubscriptionStatus.CANCELLED, cancelledAt: now, cancelAtPeriodEnd: false })
+      .set({
+        status: SubscriptionStatus.CANCELLED,
+        cancelledAt: now,
+        cancelAtPeriodEnd: false,
+      })
       .where('cancel_at_period_end = true')
       .andWhere('current_period_end <= :now', { now })
       .andWhere('status = :status', { status: SubscriptionStatus.ACTIVE })
@@ -122,7 +127,11 @@ export class RenewalLifecycleService {
     await this.notificationHelper.sendBillingRenewalFailedNotification(
       member.id,
       subscription.tenantId,
-      { tenantName: subscription.tenant?.name ?? 'your workspace', reason, status },
+      {
+        tenantName: subscription.tenant?.name ?? 'your workspace',
+        reason,
+        status,
+      },
     );
   }
 
@@ -130,7 +139,7 @@ export class RenewalLifecycleService {
     const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
     const stale = await this.subscriptionRepo.find({
       where: {
-        billingProvider: In([BillingProvider.BACHS, BillingProvider.MONNIFY]),
+        billingProvider: BillingProvider.BACHS,
         status: SubscriptionStatus.ACTIVE,
         nextBillingDate: LessThanOrEqual(cutoff),
       },

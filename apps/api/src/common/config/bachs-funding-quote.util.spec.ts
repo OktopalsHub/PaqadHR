@@ -220,7 +220,10 @@ describe('bachs-funding-quote.util', () => {
       expect(source).toBe(255.11);
       expect(createQuote).toHaveBeenCalledTimes(2);
       expect(createQuote).toHaveBeenCalledWith(
-        expect.objectContaining({ fromCurrency: 'USD', toCurrency: 'USDT_TRC20' }),
+        expect.objectContaining({
+          fromCurrency: 'USD',
+          toCurrency: 'USDT_TRC20',
+        }),
       );
     });
 
@@ -252,7 +255,10 @@ describe('bachs-funding-quote.util', () => {
       expect(source).toBe(255.11);
       expect(createQuote).toHaveBeenCalledTimes(2);
       expect(createQuote).toHaveBeenCalledWith(
-        expect.objectContaining({ fromCurrency: 'USD', toCurrency: 'USDT_TRC20' }),
+        expect.objectContaining({
+          fromCurrency: 'USD',
+          toCurrency: 'USDT_TRC20',
+        }),
       );
     });
   });
@@ -261,7 +267,11 @@ describe('bachs-funding-quote.util', () => {
     it('sums mixed items and applies fee', async () => {
       const createQuote = jest.fn().mockImplementation(async (input) => {
         if (input.amount === '100.00') {
-          return { quote_id: 'probe', from_amount: '100.00', to_amount: '100.00' };
+          return {
+            quote_id: 'probe',
+            from_amount: '100.00',
+            to_amount: '100.00',
+          };
         }
         return {
           quote_id: 'q',
@@ -308,7 +318,11 @@ describe('bachs-funding-quote.util', () => {
         sourceAmountWithPayoutFeeForBachsFundingItem({
           fundingCurrency: 'NGN',
           createQuote: jest.fn(),
-          item: { amount: 250_000, amountCurrency: 'NGN', paymentCurrency: 'NGN' },
+          item: {
+            amount: 250_000,
+            amountCurrency: 'NGN',
+            paymentCurrency: 'NGN',
+          },
         }),
       ).resolves.toEqual({ sourceAmount: 250_000, payoutFeeReserve: 55 });
     });

@@ -72,55 +72,9 @@ describe('validateEnvAtBoot', () => {
     expect(() => validateEnvAtBoot()).not.toThrow();
   });
 
-  it('warns when MONNIFY_LIVE=true outside production NODE_ENV but still boots', () => {
-    withEnv({
-      MONNIFY_LIVE: 'true',
-      MONNIFY_WEBHOOK_SECRET: 'wh',
-      NG_PAYROLL_PROVIDER: 'monnify',
-      MONNIFY_API_KEY: 'key',
-      MONNIFY_SECRET_KEY: 'secret',
-      MONNIFY_CONTRACT_CODE: 'contract',
-      NODE_ENV: 'development',
-    });
-    expect(() => validateEnvAtBoot()).not.toThrow();
-  });
-
-  it('fails when MONNIFY_LIVE=true without webhook secret', () => {
-    withEnv({
-      MONNIFY_LIVE: 'true',
-      NG_PAYROLL_PROVIDER: 'monnify',
-      MONNIFY_API_KEY: 'key',
-      MONNIFY_SECRET_KEY: 'secret',
-      MONNIFY_CONTRACT_CODE: 'contract',
-    });
-    expect(() => validateEnvAtBoot()).toThrow(/MONNIFY_WEBHOOK_SECRET/);
-  });
-
-  it('fails when MONNIFY_LIVE=true with monnify NG rail but incomplete keys', () => {
-    withEnv({
-      MONNIFY_LIVE: 'true',
-      NG_PAYROLL_PROVIDER: 'monnify',
-      MONNIFY_WEBHOOK_SECRET: 'wh',
-    });
-    expect(() => validateEnvAtBoot()).toThrow(/MONNIFY_API_KEY/);
-  });
-
   it('boots when only legacy NG_PAYMENTS_PROVIDER is set', () => {
     withEnv({ NG_PAYMENTS_PROVIDER: 'nomba' });
     expect(() => validateEnvAtBoot()).not.toThrow();
-  });
-
-  it('fails when NOAH_ENVIRONMENT=production without API key and signing key', () => {
-    withEnv({ NOAH_ENVIRONMENT: 'production' });
-    expect(() => validateEnvAtBoot()).toThrow(/NOAH_API_KEY/);
-  });
-
-  it('requires Noah signing key in production environment', () => {
-    withEnv({
-      NOAH_ENVIRONMENT: 'production',
-      NOAH_API_KEY: 'noah-key',
-    });
-    expect(() => validateEnvAtBoot()).toThrow(/NOAH_SIGNING_PRIVATE_KEY/);
   });
 
   it('accepts ACCESS_EXPIRES_IN within 15m', () => {

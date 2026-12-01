@@ -26,7 +26,9 @@ function createCalculator() {
     },
   };
 
-  const plansService = { getPlanPriceById: jest.fn().mockResolvedValue(planPrice) };
+  const plansService = {
+    getPlanPriceById: jest.fn().mockResolvedValue(planPrice),
+  };
   const tenantSettingsService = { getTenantSettings: jest.fn() };
 
   const calculator = new SeatPricingCalculator(

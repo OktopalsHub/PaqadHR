@@ -27,7 +27,11 @@ export class SubscriptionRegionService {
 
   async setTenantRegion(
     tenantId: string,
-    data: { countryCode: string; timezone?: string; preferredCurrency?: string },
+    data: {
+      countryCode: string;
+      timezone?: string;
+      preferredCurrency?: string;
+    },
   ): Promise<Tenant> {
     const tenant = await this.tenantRepository.findOne({
       where: { id: tenantId },
@@ -134,7 +138,10 @@ export class SubscriptionRegionService {
   private async findLockedSiblingTenantRegion(
     userId: string,
     excludeTenantId: string,
-  ): Promise<{ countryCode: string | null; preferredCurrency: string | null } | null> {
+  ): Promise<{
+    countryCode: string | null;
+    preferredCurrency: string | null;
+  } | null> {
     const sibling = await this.tenantRepository
       .createQueryBuilder('tenant')
       .innerJoin(TenantMember, 'member', 'member.tenantId = tenant.id')
@@ -164,7 +171,9 @@ export class SubscriptionRegionService {
       userId?: string | null;
     } = {},
   ): Promise<Tenant> {
-    const tenant = await this.tenantRepository.findOne({ where: { id: tenantId } });
+    const tenant = await this.tenantRepository.findOne({
+      where: { id: tenantId },
+    });
     if (!tenant) {
       throw new NotFoundException('Tenant not found');
     }
@@ -173,11 +182,15 @@ export class SubscriptionRegionService {
     }
 
     let userCountryCode: string | null = null;
-    let siblingTenant: { countryCode: string | null; preferredCurrency: string | null } | null =
-      null;
+    let siblingTenant: {
+      countryCode: string | null;
+      preferredCurrency: string | null;
+    } | null = null;
 
     if (options.userId) {
-      const user = await this.userRepository.findOne({ where: { id: options.userId } });
+      const user = await this.userRepository.findOne({
+        where: { id: options.userId },
+      });
       userCountryCode = user?.countryCode ?? null;
       siblingTenant = await this.findLockedSiblingTenantRegion(options.userId, tenantId);
     }

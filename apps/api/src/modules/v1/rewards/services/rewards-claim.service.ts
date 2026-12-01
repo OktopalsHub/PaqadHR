@@ -112,7 +112,9 @@ export class RewardsClaimService {
         return true;
       });
       if (!claimed)
-        return redemptionRepo.findOneOrFail({ where: { id: redemptionId, tenantId, memberId } });
+        return redemptionRepo.findOneOrFail({
+          where: { id: redemptionId, tenantId, memberId },
+        });
       const updated = await redemptionRepo.findOneOrFail({
         where: { id: redemptionId, tenantId, memberId },
       });
@@ -192,7 +194,10 @@ export class RewardsClaimService {
         resourceType: 'reward',
         resourceId: redemption.id,
         description: `Stale claim refunded: ${redemption.rewardName ?? redemption.rewardId}`,
-        metadata: { pointsCost: redemption.pointsSpent, rewardType: redemption.rewardType },
+        metadata: {
+          pointsCost: redemption.pointsSpent,
+          rewardType: redemption.rewardType,
+        },
       })
       .catch(() => {});
     return true;

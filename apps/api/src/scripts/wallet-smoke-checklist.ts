@@ -1,6 +1,6 @@
 /**
  * Staging sandbox smoke checklist for rewards wallet checkout funding.
- * Prints steps for NG (Nomba/Monnify) and non-NG (Noah) tenants — run before go-live.
+ * Prints steps for NG (Nomba/Bachs) and non-NG (Bachs) tenants — run before go-live.
  *
  * Usage: pnpm --filter api smoke:wallet
  */
@@ -9,19 +9,19 @@ Rewards wallet — staging sandbox smoke checklist
 ================================================
 
 Prerequisites
-- Staging API with sandbox payment keys (NOMBA_LIVE/MONNIFY_LIVE/NOAH_ENVIRONMENT unset or sandbox)
+- Staging API with sandbox payment keys (NOMBA_LIVE unset and a Bachs sandbox key)
 - Boot logs show sandbox mode and webhook secrets configured
 - Two test tenants: one with country NG, one with country US (or other non-NG)
 
-NG tenant (Nomba or Monnify per NG_PAYROLL_PROVIDER; optional NG_REWARDS_DEPOSIT_PROVIDER=bachs for deposits)
+NG tenant (Nomba or Bachs per NG_PAYROLL_PROVIDER; optional NG_REWARDS_DEPOSIT_PROVIDER=bachs for deposits)
 1. Settings → Rewards → Top up → enter amount → redirect to sandbox checkout
 2. Complete sandbox payment → webhook fires → wallet balance increases in NGN
 3. Replay the same webhook payload/reference → balance unchanged (idempotent)
 4. Burst top-up requests → expect 429 after rate limit
 5. With funded wallet, change workspace preferred currency → API 400 with lock message
 
-Non-NG tenant (Noah)
-1. Settings → Rewards → Top up → redirect to Noah sandbox checkout
+Non-NG tenant (Bachs)
+1. Settings → Rewards → Top up → Bachs checkout
 2. Complete sandbox payment → webhook → balance increases in USD (wallet currency)
 3. Replay webhook → balance unchanged
 4. Funded wallet blocks preferred currency / country change with lock message

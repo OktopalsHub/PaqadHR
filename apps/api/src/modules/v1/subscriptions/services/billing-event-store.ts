@@ -8,7 +8,8 @@ import { BillingEvent } from '../entities/billing-event.entity';
 @Injectable()
 export class BillingEventStore {
   constructor(
-    @InjectRepository(BillingEvent) private readonly billingEventRepo: Repository<BillingEvent>,
+    @InjectRepository(BillingEvent)
+    private readonly billingEventRepo: Repository<BillingEvent>,
   ) {}
 
   async hasProcessedEvent(eventId: string, provider?: BillingProvider): Promise<boolean> {

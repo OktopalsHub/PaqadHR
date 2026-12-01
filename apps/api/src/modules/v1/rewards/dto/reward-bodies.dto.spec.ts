@@ -26,7 +26,10 @@ describe('WalletTopupDto', () => {
 describe('WalletTopupCompleteDto', () => {
   it('accepts a valid body', () => {
     expect(
-      validationErrors(WalletTopupCompleteDto, { orderReference: 'wt_12345678', amount: 10 }),
+      validationErrors(WalletTopupCompleteDto, {
+        orderReference: 'wt_12345678',
+        amount: 10,
+      }),
     ).toHaveLength(0);
   });
 
@@ -40,13 +43,21 @@ describe('WalletTopupCompleteDto', () => {
 describe('Custom reward DTOs', () => {
   it('rejects name/tenantId mass assignment on create', () => {
     expect(
-      failedProperties(CreateCustomRewardDto, { title: 'a', pointsCost: 5, tenantId: 'x' }),
+      failedProperties(CreateCustomRewardDto, {
+        title: 'a',
+        pointsCost: 5,
+        tenantId: 'x',
+      }),
     ).toContain('tenantId');
   });
 
   it('rejects mass assignment and non-positive cost on update', () => {
     expect(
-      failedProperties(UpdateCustomRewardDto, { id: 'x', deletedAt: null, pointsCost: 0 }),
+      failedProperties(UpdateCustomRewardDto, {
+        id: 'x',
+        deletedAt: null,
+        pointsCost: 0,
+      }),
     ).toEqual(expect.arrayContaining(['id', 'deletedAt', 'pointsCost']));
   });
 });
@@ -54,17 +65,27 @@ describe('Custom reward DTOs', () => {
 describe('AssignMemberPointsDto', () => {
   it('accepts valid input', () => {
     expect(
-      validationErrors(AssignMemberPointsDto, { memberIds: [uuid], points: 10, reason: 'ok' }),
+      validationErrors(AssignMemberPointsDto, {
+        memberIds: [uuid],
+        points: 10,
+        reason: 'ok',
+      }),
     ).toHaveLength(0);
   });
 
   it('rejects negative, huge and unbounded input', () => {
-    expect(failedProperties(AssignMemberPointsDto, { memberIds: [uuid], points: -5 })).toContain(
-      'points',
-    );
+    expect(
+      failedProperties(AssignMemberPointsDto, {
+        memberIds: [uuid],
+        points: -5,
+      }),
+    ).toContain('points');
     expect(failedProperties(AssignMemberPointsDto, { points: 1e9 })).toContain('points');
     expect(
-      failedProperties(AssignMemberPointsDto, { memberIds: Array(1001).fill(uuid), points: 1 }),
+      failedProperties(AssignMemberPointsDto, {
+        memberIds: Array(1001).fill(uuid),
+        points: 1,
+      }),
     ).toContain('memberIds');
     expect(
       failedProperties(AssignMemberPointsDto, {

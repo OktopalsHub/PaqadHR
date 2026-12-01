@@ -27,7 +27,8 @@ export class SubscriptionCheckoutService {
     private readonly plansService: PlansService,
     @InjectRepository(Tenant) private readonly tenantRepo: Repository<Tenant>,
     @InjectRepository(User) private readonly userRepo: Repository<User>,
-    @InjectRepository(TenantMember) private readonly tenantMemberRepo: Repository<TenantMember>,
+    @InjectRepository(TenantMember)
+    private readonly tenantMemberRepo: Repository<TenantMember>,
     private readonly seatPricing: SeatPricingCalculator,
   ) {}
 
@@ -60,7 +61,9 @@ export class SubscriptionCheckoutService {
       headers,
       userId,
     });
-    const lockedTenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
+    const lockedTenant = await this.tenantRepo.findOne({
+      where: { id: tenantId },
+    });
     if (!lockedTenant) throw new NotFoundException('Tenant not found');
 
     const { countryCode, currency } = GeoLocationHelper.resolveEffectiveCountryAndCurrency(
@@ -109,7 +112,9 @@ export class SubscriptionCheckoutService {
 
     this.billingProviderFactory.ensureConfigured(countryCode);
     const quantity = await this.seatPricing.getTenantSeatCount(tenantId);
-    const tenantMember = await this.tenantMemberRepo.findOne({ where: { tenantId, userId } });
+    const tenantMember = await this.tenantMemberRepo.findOne({
+      where: { tenantId, userId },
+    });
     const metadata: SubscriptionBillingMetadata = {
       tenantId,
       userId,
@@ -140,7 +145,10 @@ export class SubscriptionCheckoutService {
 
   async createPaymentMethodUpdateCheckout(tenantId: string, userId: string, successUrl?: string) {
     const [tenant, user, subscription] = await Promise.all([
-      this.tenantRepo.findOne({ where: { id: tenantId }, relations: { createdBy: true } }),
+      this.tenantRepo.findOne({
+        where: { id: tenantId },
+        relations: { createdBy: true },
+      }),
       this.userRepo.findOne({ where: { id: userId } }),
       this.subscriptionsService.getTenantSubscription(tenantId),
     ]);

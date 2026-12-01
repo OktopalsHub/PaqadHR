@@ -16,20 +16,6 @@ export function resolveNombaTimestamp(headers: Record<string, string | undefined
   return headers['nomba-timestamp'] || '';
 }
 
-export function resolveNoahSignature(headers: Record<string, string | undefined>): string {
-  return (
-    headers['webhook-signature'] ?? headers['x-noah-signature'] ?? headers['x-signature'] ?? ''
-  );
-}
-
-export function resolveMonnifySignature(headers: Record<string, string | undefined>): string {
-  return headers['x-monnify-signature'] ?? headers['monnify-signature'] ?? '';
-}
-
-export function resolveFincraSignature(headers: Record<string, string | undefined>): string {
-  return headers.signature ?? headers['x-fincra-signature'] ?? '';
-}
-
 export function extractNombaEventType(payload: unknown): string {
   const body = payload as { event_type?: string; eventType?: string; event?: string };
   return String(body.event_type || body.eventType || body.event || '').toLowerCase();
@@ -157,29 +143,6 @@ function extractCheckoutByBillingType(
   };
 }
 
-function parseMonnifyMeta(raw: unknown): Record<string, string> {
-  if (!raw) return {};
-  if (typeof raw === 'string') {
-    try {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      return Object.fromEntries(
-        Object.entries(parsed).map(([key, value]) => [key, String(value ?? '')]),
-      );
-    } catch {
-      return {};
-    }
-  }
-  if (typeof raw === 'object') {
-    return Object.fromEntries(
-      Object.entries(raw as Record<string, unknown>).map(([key, value]) => [
-        key,
-        String(value ?? ''),
-      ]),
-    );
-  }
-  return {};
-}
-
 export function extractBachsWalletTopupCheckout(payload: unknown): {
   tenantId: string;
   orderReference: string;
@@ -216,64 +179,6 @@ export function extractBachsWalletTopupCheckout(payload: unknown): {
     amount: Number.isFinite(amount) && amount > 0 ? amount : undefined,
     initiatedByMemberId: initiatedByMemberId || undefined,
   };
-}
-
-export function extractMonnifyWalletTopupCheckout(payload: unknown): {
-  tenantId: string;
-  orderReference: string;
-  amount?: number;
-  initiatedByMemberId?: string;
-} | null {
-  const body = payload as {
-    eventType?: string;
-    eventData?: {
-      paymentReference?: string;
-      amountPaid?: number | string;
-      metaData?: unknown;
-    };
-  };
-  const eventType = String(body.eventType ?? '').toUpperCase();
-  if (eventType !== 'SUCCESSFUL_TRANSACTION' && eventType !== 'OVERPAID_TRANSACTION') {
-    return null;
-  }
-  const data = body.eventData ?? {};
-  const orderReference = String(data.paymentReference ?? '').trim();
-  if (!orderReference) {
-    return null;
-  }
-
-  const meta = parseMonnifyMeta(data.metaData);
-  const fromMeta = meta.billingType === 'wallet_topup';
-  // H-3: Strictly require billingType=wallet_topup in meta; remove wm_ heuristic fallback to prevent idempotency bypass
-  if (!fromMeta) {
-    return null;
-  }
-
-  const tenantId = (meta.tenantId || '').trim();
-  if (!tenantId) {
-    return null;
-  }
-
-  const amount = Number(data.amountPaid ?? meta.expectedAmount ?? 0);
-  return {
-    tenantId,
-    orderReference,
-    amount: Number.isFinite(amount) && amount > 0 ? amount : undefined,
-    initiatedByMemberId: meta.initiatedByMemberId || undefined,
-  };
-}
-
-export function extractMonnifySubscriptionPayment(payload: unknown): boolean {
-  const body = payload as {
-    eventType?: string;
-    eventData?: { metaData?: unknown; product?: { reference?: string } };
-  };
-  const eventType = String(body.eventType ?? '').toUpperCase();
-  if (eventType !== 'SUCCESSFUL_TRANSACTION' && eventType !== 'OVERPAID_TRANSACTION') {
-    return false;
-  }
-  const meta = parseMonnifyMeta(body.eventData?.metaData);
-  return meta.billingType === 'subscription' && Boolean(meta.tenantId);
 }
 
 /** Payroll NGN disbursements use stable payroll_{runId}_{itemId} references. */

@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
-import { MonnifyBillApiService } from 'src/common/services/monnify-bill-api.service';
 import { NombaBillApiService } from 'src/common/services/nomba-bill-api.service';
 import { TremendousApiService } from 'src/common/services/tremendous-api.service';
 import {
@@ -31,7 +30,6 @@ export class ClaimFulfillmentService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly nombaBillApi: NombaBillApiService,
-    private readonly monnifyBillApi: MonnifyBillApiService,
     private readonly tremendousApi: TremendousApiService,
     private readonly activitiesService: ActivitiesService,
     private readonly emailTemplateService: EmailTemplateService,
@@ -61,9 +59,9 @@ export class ClaimFulfillmentService {
         input.rewardType === 'TREMENDOUS' && isTremendousInsufficientFundsError(msg)
           ? TREMENDOUS_SUPPORT_MESSAGE
           : undefined;
-      const alreadyFailed = await this.dataSource
-        .getRepository(RewardRedemption)
-        .findOne({ where: { id: redemptionId, status: 'FAILED' as RedemptionStatus } });
+      const alreadyFailed = await this.dataSource.getRepository(RewardRedemption).findOne({
+        where: { id: redemptionId, status: 'FAILED' as RedemptionStatus },
+      });
       if (alreadyFailed) return alreadyFailed;
       await this.billingService.refundFailedClaim({
         tenantId,
@@ -140,21 +138,9 @@ export class ClaimFulfillmentService {
         input,
       );
     if (input.rewardType === 'NOMBA_AIRTIME')
-      return fulfillNombaTopup(
-        this.dataSource,
-        this.nombaBillApi,
-        this.monnifyBillApi,
-        redemption,
-        input,
-      );
+      return fulfillNombaTopup(this.dataSource, this.nombaBillApi, redemption, input);
     if (input.rewardType === 'NOMBA_UTILITY')
-      return fulfillNombaUtility(
-        this.dataSource,
-        this.nombaBillApi,
-        this.monnifyBillApi,
-        redemption,
-        input,
-      );
+      return fulfillNombaUtility(this.dataSource, this.nombaBillApi, redemption, input);
     if (input.rewardType === 'CUSTOM') return fulfillCustom(this.dataSource, redemption);
   }
 }

@@ -10,10 +10,6 @@ export interface BillingSettings {
   identityBvn?: string;
   /** Workspace NIN — encrypted at rest. */
   identityNin?: string;
-  /** @deprecated migrated to identityBvn */
-  monnifyBvn?: string;
-  /** @deprecated migrated to identityNin */
-  monnifyNin?: string;
   hasIdentityBvn?: boolean;
   hasIdentityNin?: boolean;
 }

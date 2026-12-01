@@ -36,7 +36,12 @@ function stringifyOrderMeta(
 
 interface NombaTokenResponse {
   code?: string;
-  data?: { access_token?: string; expires_in?: number; expiresAt?: string; expires_at?: string };
+  data?: {
+    access_token?: string;
+    expires_in?: number;
+    expiresAt?: string;
+    expires_at?: string;
+  };
 }
 
 interface NombaCheckoutResponse {
@@ -132,7 +137,10 @@ export class NombaApiService {
       throw new BadRequestException(`Failed to authenticate with Nomba (${response.status})`);
     }
 
-    this.cachedToken = { token, expiresAt: resolveNombaTokenExpiresAtMs(payload.data) };
+    this.cachedToken = {
+      token,
+      expiresAt: resolveNombaTokenExpiresAtMs(payload.data),
+    };
     return token;
   }
 

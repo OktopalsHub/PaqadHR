@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { isNoahPaymentVerified } from 'src/common/config/noah-api.util';
 import { SubscriptionStatus } from 'src/common/enums/subscription.enum';
+import { isPaymentVerified } from 'src/common/utils/payment-status.util';
 import { DataSource, Repository } from 'typeorm';
 
 import { PlansService } from '../../plans/services/plans.service';
@@ -50,7 +50,9 @@ export class PaymentSuccessHandlers {
     if (!payment.planPriceId || !payment.planId)
       throw new BadRequestException('Webhook missing plan metadata');
 
-    const existing = await this.subscriptionRepo.findOne({ where: { tenantId: payment.tenantId } });
+    const existing = await this.subscriptionRepo.findOne({
+      where: { tenantId: payment.tenantId },
+    });
     if (
       existing?.status === SubscriptionStatus.ACTIVE &&
       existing.nextBillingDate > new Date() &&
@@ -69,8 +71,7 @@ export class PaymentSuccessHandlers {
     const verified = await this.paymentVerifier.verifyPaymentReference(payment.reference, provider);
     if (
       this.paymentVerifier.requiresProviderVerification(provider) &&
-      (!verified ||
-        !isNoahPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
+      (!verified || !isPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
     )
       throw new BadRequestException('Payment not verified');
 
@@ -124,9 +125,16 @@ export class PaymentSuccessHandlers {
 
     await this.dataSource.transaction(async (manager) => {
       const billingEventRepo = manager.getRepository(BillingEvent);
-      if (await billingEventRepo.findOne({ where: { eventId: payment.eventId, provider } })) return;
+      if (
+        await billingEventRepo.findOne({
+          where: { eventId: payment.eventId, provider },
+        })
+      )
+        return;
       const subscriptionRepo = manager.getRepository(TenantSubscription);
-      let sub = await subscriptionRepo.findOne({ where: { tenantId: payment.tenantId } });
+      let sub = await subscriptionRepo.findOne({
+        where: { tenantId: payment.tenantId },
+      });
       const now = new Date();
       const isFirstPaid =
         !sub ||
@@ -203,8 +211,7 @@ export class PaymentSuccessHandlers {
     const verified = await this.paymentVerifier.verifyPaymentReference(payment.reference, provider);
     if (
       this.paymentVerifier.requiresProviderVerification(provider) &&
-      (!verified ||
-        !isNoahPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
+      (!verified || !isPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
     )
       throw new BadRequestException('Renewal not verified');
     await this.renewalProcessor.applyRenewalSuccess(payment.tenantId, payment, provider);
@@ -222,8 +229,7 @@ export class PaymentSuccessHandlers {
     const verified = await this.paymentVerifier.verifyPaymentReference(payment.reference, provider);
     if (
       this.paymentVerifier.requiresProviderVerification(provider) &&
-      (!verified ||
-        !isNoahPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
+      (!verified || !isPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
     )
       return;
     const sub = await this.subscriptionRepo.findOne({
@@ -280,8 +286,7 @@ export class PaymentSuccessHandlers {
     const verified = await this.paymentVerifier.verifyPaymentReference(payment.reference, provider);
     if (
       this.paymentVerifier.requiresProviderVerification(provider) &&
-      (!verified ||
-        !isNoahPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
+      (!verified || !isPaymentVerified(verified.status ?? (verified.paid ? 'success' : 'pending')))
     )
       throw new BadRequestException('Card update not verified');
     if (!payment.tokenKey?.trim()) throw new BadRequestException('Missing card token');
@@ -290,7 +295,9 @@ export class PaymentSuccessHandlers {
       !isAmountWithinTolerance(payment.amount, CARD_UPDATE_VERIFY_AMOUNT)
     )
       throw new BadRequestException('Card update amount mismatch');
-    const sub = await this.subscriptionRepo.findOne({ where: { tenantId: payment.tenantId } });
+    const sub = await this.subscriptionRepo.findOne({
+      where: { tenantId: payment.tenantId },
+    });
     if (!sub) throw new NotFoundException('Subscription not found');
     if (payment.tokenKey?.trim()) sub.paymentMethodId = payment.tokenKey;
     if (payment.cardBrand) sub.paymentMethodBrand = payment.cardBrand;

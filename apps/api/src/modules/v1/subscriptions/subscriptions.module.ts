@@ -21,7 +21,6 @@ import { TenantSubscription } from './entities/tenant-subscription.entity';
 import { BillingGatewayGuard } from './guards/billing-gateway.guard';
 import { SubscriptionBillingListener } from './listeners/subscription-billing.listener';
 import { BachsSubscriptionProvider } from './providers/bachs-subscription.provider';
-import { MonnifySubscriptionProvider } from './providers/monnify-subscription.provider';
 import { NombaSubscriptionProvider } from './providers/nomba-subscription.provider';
 import { BachsProductSyncService } from './services/bachs-product-sync.service';
 import { BillingCronService } from './services/billing-cron.service';
@@ -91,7 +90,6 @@ import { WebhookEventResolver } from './services/webhook-event-resolver';
     SubscriptionBillingListener,
     NombaApiService,
     NombaSubscriptionProvider,
-    MonnifySubscriptionProvider,
     BachsSubscriptionProvider,
     BillingProviderFactoryService,
     BillingGatewayGuard,
@@ -116,7 +114,6 @@ import { WebhookEventResolver } from './services/webhook-event-resolver';
     SubscriptionCheckoutService,
     BillingOverviewService,
     NombaSubscriptionProvider,
-    MonnifySubscriptionProvider,
     BachsSubscriptionProvider,
     BillingProviderFactoryService,
     NombaApiService,

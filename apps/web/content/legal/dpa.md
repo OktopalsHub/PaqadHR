@@ -446,9 +446,6 @@ Oktopals Limited (Paqad) may use the following categories of subprocessors. The 
 | Sentry                                                                | Error monitoring                                         | Per Sentry org config                 |
 | Bachs                                                                 | Card checkout, wallet/float top-ups, and certain payouts | Per Bachs                             |
 | Nomba                                                                 | Nigeria payments / payouts (when configured)             | Nigeria                               |
-| Monnify                                                               | Nigeria payments / payouts (when configured)             | Nigeria                               |
-| Fincra                                                                | Payments / payouts (when configured)                     | Per Fincra                            |
-| Noah                                                                  | International / crypto payroll rails (when configured)   | Per Noah                              |
 | Transactional email provider                                          | Service and security emails                              | Per provider                          |
 
 Customers may request an updated subprocessor list at info@paqadhr.com. Oktopals Limited will notify customers of material subprocessor changes as required by this DPA.

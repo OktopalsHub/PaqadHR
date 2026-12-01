@@ -3,7 +3,10 @@ import { validateSync } from 'class-validator';
 
 export function validationErrors<T extends object>(cls: ClassConstructor<T>, body: unknown) {
   const instance = plainToInstance(cls, body);
-  return validateSync(instance as object, { whitelist: true, forbidNonWhitelisted: true });
+  return validateSync(instance as object, {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
 }
 
 export function failedProperties<T extends object>(cls: ClassConstructor<T>, body: unknown) {

@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PaymentsModule } from 'src/common/providers/payments.module';
 import { FiatExchangeService } from 'src/common/services/fiat-exchange.service';
-import { MonnifyBillApiService } from 'src/common/services/monnify-bill-api.service';
 import { NombaBillApiService } from 'src/common/services/nomba-bill-api.service';
 import { TremendousApiService } from 'src/common/services/tremendous-api.service';
 
@@ -88,7 +87,6 @@ import { TenantWalletService } from './services/tenant-wallet.service';
     CustomRewardsService,
     FiatExchangeService,
     NombaBillApiService,
-    MonnifyBillApiService,
     TremendousApiService,
     RewardsListener,
     RewardsCatalogSyncCronService,

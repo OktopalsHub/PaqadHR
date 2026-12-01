@@ -7,9 +7,6 @@ describe('BillingCronService', () => {
     NOMBA_CLIENT_ID: process.env.NOMBA_CLIENT_ID,
     NOMBA_CLIENT_SECRET: process.env.NOMBA_CLIENT_SECRET,
     NOMBA_PARENT_ACCOUNT_ID: process.env.NOMBA_PARENT_ACCOUNT_ID,
-    MONNIFY_API_KEY: process.env.MONNIFY_API_KEY,
-    MONNIFY_SECRET_KEY: process.env.MONNIFY_SECRET_KEY,
-    MONNIFY_CONTRACT_CODE: process.env.MONNIFY_CONTRACT_CODE,
     BACHS_SECRET_KEY: process.env.BACHS_SECRET_KEY,
   };
 
@@ -40,9 +37,6 @@ describe('BillingCronService', () => {
     delete process.env.NOMBA_CLIENT_ID;
     delete process.env.NOMBA_CLIENT_SECRET;
     delete process.env.NOMBA_PARENT_ACCOUNT_ID;
-    delete process.env.MONNIFY_API_KEY;
-    delete process.env.MONNIFY_SECRET_KEY;
-    delete process.env.MONNIFY_CONTRACT_CODE;
     delete process.env.BACHS_SECRET_KEY;
     const { cronService, billingService } = createService();
 
@@ -75,7 +69,9 @@ describe('BillingCronService', () => {
     process.env.NOMBA_PARENT_ACCOUNT_ID = 'account-id';
 
     const { cronService, billingService } = createService();
-    (billingService.lapseStaleSubscriptions as jest.Mock).mockResolvedValue({ lapsed: 1 });
+    (billingService.lapseStaleSubscriptions as jest.Mock).mockResolvedValue({
+      lapsed: 1,
+    });
 
     await cronService.lapseStaleSubscriptions();
 

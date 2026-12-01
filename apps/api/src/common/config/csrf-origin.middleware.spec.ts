@@ -5,7 +5,9 @@ import { csrfOriginMiddleware } from './csrf-origin.middleware';
 describe('csrfOriginMiddleware', () => {
   const run = (req: Partial<Request>) => {
     const json = jest.fn();
-    const res = { status: jest.fn().mockReturnValue({ json }) } as unknown as Response;
+    const res = {
+      status: jest.fn().mockReturnValue({ json }),
+    } as unknown as Response;
     const next = jest.fn();
     csrfOriginMiddleware(req as Request, res, next);
     return { next, res };

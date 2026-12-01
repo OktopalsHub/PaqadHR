@@ -126,7 +126,10 @@ describe('WebhookDispatcher routing', () => {
       billingHistory: [],
     });
 
-    await ctx.dispatcher.processNombaPayload({ event_type: 'payment_success', data: {} });
+    await ctx.dispatcher.processNombaPayload({
+      event_type: 'payment_success',
+      data: {},
+    });
 
     expect(ctx.paymentHandlers.processInitialPaymentSuccess).toHaveBeenCalled();
     expect(ctx.paymentHandlers.processRenewalPaymentSuccess).not.toHaveBeenCalled();
@@ -155,7 +158,10 @@ describe('WebhookDispatcher routing', () => {
       billingHistory: paidHistory,
     });
 
-    await ctx.dispatcher.processBachsPayload({ type: 'invoice.paid', data: {} });
+    await ctx.dispatcher.processBachsPayload({
+      type: 'invoice.paid',
+      data: {},
+    });
 
     expect(ctx.paymentHandlers.processRenewalPaymentSuccess).toHaveBeenCalled();
     expect(ctx.paymentHandlers.processInitialPaymentSuccess).not.toHaveBeenCalled();
@@ -184,7 +190,10 @@ describe('WebhookDispatcher routing', () => {
       billingHistory: [],
     });
 
-    await ctx.dispatcher.processBachsPayload({ type: 'invoice.paid', data: {} });
+    await ctx.dispatcher.processBachsPayload({
+      type: 'invoice.paid',
+      data: {},
+    });
 
     expect(ctx.paymentHandlers.processInitialPaymentSuccess).toHaveBeenCalled();
     expect(ctx.paymentHandlers.processRenewalPaymentSuccess).not.toHaveBeenCalled();
@@ -209,17 +218,25 @@ describe('WebhookDispatcher routing', () => {
       billingHistory: [],
     });
 
-    await ctx.dispatcher.processNombaPayload({ event_type: 'payment_success', data: {} });
+    await ctx.dispatcher.processNombaPayload({
+      event_type: 'payment_success',
+      data: {},
+    });
 
     expect(ctx.paymentHandlers.processCardUpdateSuccess).toHaveBeenCalled();
   });
 
   it('ignores an event the provider reports as ignored', async () => {
     const ctx = createDispatcher();
-    (ctx.providers.nombaProvider.parseWebhook as jest.Mock).mockReturnValue({ kind: 'ignored' });
+    (ctx.providers.nombaProvider.parseWebhook as jest.Mock).mockReturnValue({
+      kind: 'ignored',
+    });
 
     await expect(
-      ctx.dispatcher.processNombaPayload({ event_type: 'payment_success', data: {} }),
+      ctx.dispatcher.processNombaPayload({
+        event_type: 'payment_success',
+        data: {},
+      }),
     ).resolves.toEqual({ received: true });
     expect(ctx.paymentHandlers.processInitialPaymentSuccess).not.toHaveBeenCalled();
   });
@@ -240,12 +257,15 @@ describe('WebhookDispatcher routing', () => {
     withSubscription(ctx, {
       tenantId: TENANT_ID,
       status: SubscriptionStatus.TRIAL,
-      billingProvider: BillingProvider.MONNIFY,
+      billingProvider: BillingProvider.NOMBA,
       billingHistory: [],
     });
     ctx.eventResolver.isStaleProviderWebhook.mockReturnValue(true);
 
-    await ctx.dispatcher.processBachsPayload({ type: 'invoice.paid', data: {} });
+    await ctx.dispatcher.processBachsPayload({
+      type: 'invoice.paid',
+      data: {},
+    });
 
     expect(ctx.paymentHandlers.processInitialPaymentSuccess).not.toHaveBeenCalled();
     expect(ctx.paymentHandlers.processCardUpdateSuccess).not.toHaveBeenCalled();
@@ -271,7 +291,10 @@ describe('WebhookDispatcher routing', () => {
     });
     ctx.billingEventStore.hasProcessedEvent.mockResolvedValue(true);
 
-    await ctx.dispatcher.processBachsPayload({ event: 'invoice.payment_failed', data: {} });
+    await ctx.dispatcher.processBachsPayload({
+      event: 'invoice.payment_failed',
+      data: {},
+    });
 
     expect(ctx.repos.subscriptionRepo.save).not.toHaveBeenCalled();
   });
@@ -297,7 +320,10 @@ describe('WebhookDispatcher routing', () => {
     };
     withSubscription(ctx, subscription);
 
-    await ctx.dispatcher.processBachsPayload({ event: 'invoice.payment_failed', data: {} });
+    await ctx.dispatcher.processBachsPayload({
+      event: 'invoice.payment_failed',
+      data: {},
+    });
 
     expect(ctx.renewalProcessor.markRenewalFailed).toHaveBeenCalledWith(
       subscription,
@@ -326,7 +352,10 @@ describe('WebhookDispatcher subscription.created activation', () => {
 
   async function run(providerStatus?: string) {
     const ctx = createDispatcher();
-    const subscription = { tenantId: TENANT_ID, status: SubscriptionStatus.TRIAL };
+    const subscription = {
+      tenantId: TENANT_ID,
+      status: SubscriptionStatus.TRIAL,
+    };
     ctx.repos.subscriptionRepo.findOne.mockResolvedValue(subscription);
     (ctx.providers.nombaProvider.parseWebhook as jest.Mock).mockReturnValue(
       created(providerStatus),

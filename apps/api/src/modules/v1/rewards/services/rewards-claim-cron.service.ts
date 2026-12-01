@@ -41,7 +41,10 @@ export class RewardsClaimCronService {
           const result = await this.redemptionRepository
             .createQueryBuilder()
             .update(RewardRedemption)
-            .set({ status: 'PENDING' as RedemptionStatus, processingStartedAt: null })
+            .set({
+              status: 'PENDING' as RedemptionStatus,
+              processingStartedAt: null,
+            })
             .where('id = :id AND status = :status AND processingStartedAt < :cutoff', {
               id: claim.id,
               status: 'PROCESSING',

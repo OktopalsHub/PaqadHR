@@ -132,7 +132,10 @@ export async function quoteSourceAmountForDestination(params: {
   if (!Number.isFinite(got) || got < targetToAmount) {
     throw new Error('Bachs payout quote does not cover the requested recipient amount');
   }
-  return { sourceAmount: Math.round(quotedFrom * 100) / 100, quoteId: quote.quote_id };
+  return {
+    sourceAmount: Math.round(quotedFrom * 100) / 100,
+    quoteId: quote.quote_id,
+  };
 }
 
 /**

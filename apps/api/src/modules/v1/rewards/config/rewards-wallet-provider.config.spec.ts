@@ -12,9 +12,6 @@ describe('resolveRewardsWalletPaymentProvider', () => {
   const originalBachsWalletNgn = process.env.BACHS_WALLET_TOPUP_PRODUCT_NGN;
 
   const originalIntlProvider = process.env.INTL_REWARDS_DEPOSIT_PROVIDER;
-  const originalFincraApiKey = process.env.FINCRA_API_KEY;
-  const originalFincraPublicKey = process.env.FINCRA_PUBLIC_KEY;
-  const originalFincraBusinessId = process.env.FINCRA_BUSINESS_ID;
 
   afterEach(() => {
     if (originalNgProvider === undefined) {
@@ -57,32 +54,12 @@ describe('resolveRewardsWalletPaymentProvider', () => {
     } else {
       process.env.INTL_REWARDS_DEPOSIT_PROVIDER = originalIntlProvider;
     }
-    if (originalFincraApiKey === undefined) {
-      delete process.env.FINCRA_API_KEY;
-    } else {
-      process.env.FINCRA_API_KEY = originalFincraApiKey;
-    }
-    if (originalFincraPublicKey === undefined) {
-      delete process.env.FINCRA_PUBLIC_KEY;
-    } else {
-      process.env.FINCRA_PUBLIC_KEY = originalFincraPublicKey;
-    }
-    if (originalFincraBusinessId === undefined) {
-      delete process.env.FINCRA_BUSINESS_ID;
-    } else {
-      process.env.FINCRA_BUSINESS_ID = originalFincraBusinessId;
-    }
   });
 
   it('uses Nomba when tenant country is NG and NG_PAYROLL_PROVIDER=nomba', () => {
     process.env.NG_PAYROLL_PROVIDER = 'nomba';
     expect(resolveRewardsWalletPaymentProvider('NG')).toBe(PaymentProvider.NOMBA);
     expect(resolveRewardsWalletPaymentProvider('NG', 'USD')).toBe(PaymentProvider.NOMBA);
-  });
-
-  it('uses Monnify when tenant country is NG and NG_PAYROLL_PROVIDER=monnify', () => {
-    process.env.NG_PAYROLL_PROVIDER = 'monnify';
-    expect(resolveRewardsWalletPaymentProvider('NG')).toBe(PaymentProvider.MONNIFY);
   });
 
   it('uses Bachs for wallet deposits when NG_REWARDS_DEPOSIT_PROVIDER=bachs', () => {
@@ -93,36 +70,16 @@ describe('resolveRewardsWalletPaymentProvider', () => {
     expect(resolveRewardsWalletPaymentProvider('NG')).toBe(PaymentProvider.BACHS);
   });
 
-  it('keeps wallet deposits on the same Nomba↔Monnify peer as payroll', () => {
-    process.env.NG_PAYROLL_PROVIDER = 'monnify';
-    delete process.env.NG_REWARDS_DEPOSIT_PROVIDER;
-    delete process.env.NG_WALLET_PAYMENTS_PROVIDER;
-    expect(resolveRewardsWalletPaymentProvider('NG')).toBe(PaymentProvider.MONNIFY);
-  });
-
-  it('uses Nomba/Monnify when wallet currency is NGN regardless of tenant country', () => {
+  it('uses Nomba when wallet currency is NGN regardless of tenant country', () => {
     process.env.NG_PAYROLL_PROVIDER = 'nomba';
     expect(resolveRewardsWalletPaymentProvider('US', 'NGN')).toBe(PaymentProvider.NOMBA);
     expect(resolveRewardsWalletPaymentProvider('GB', 'ngn')).toBe(PaymentProvider.NOMBA);
   });
 
-  it('uses Noah for non-NG tenant countries with non-NGN wallet currency', () => {
-    expect(resolveRewardsWalletPaymentProvider('US')).toBe(PaymentProvider.NOAH);
-    expect(resolveRewardsWalletPaymentProvider('US', 'USD')).toBe(PaymentProvider.NOAH);
-    expect(resolveRewardsWalletPaymentProvider('GB', 'GBP')).toBe(PaymentProvider.NOAH);
-  });
-
-  it('uses Fincra for NG when NG_PAYROLL_PROVIDER=fincra', () => {
-    process.env.NG_PAYROLL_PROVIDER = 'fincra';
-    process.env.FINCRA_API_KEY = 'secret';
-    expect(resolveRewardsWalletPaymentProvider('NG')).toBe(PaymentProvider.FINCRA);
-  });
-
-  it('uses Fincra for international wallet when INTL_REWARDS_DEPOSIT_PROVIDER=fincra', () => {
-    process.env.INTL_REWARDS_DEPOSIT_PROVIDER = 'fincra';
-    process.env.FINCRA_API_KEY = 'secret';
-    process.env.FINCRA_PUBLIC_KEY = 'public';
-    expect(resolveRewardsWalletPaymentProvider('US', 'EUR')).toBe(PaymentProvider.FINCRA);
+  it('uses Bachs for non-NG tenant countries with non-NGN wallet currency', () => {
+    expect(resolveRewardsWalletPaymentProvider('US')).toBe(PaymentProvider.BACHS);
+    expect(resolveRewardsWalletPaymentProvider('US', 'USD')).toBe(PaymentProvider.BACHS);
+    expect(resolveRewardsWalletPaymentProvider('GB', 'GBP')).toBe(PaymentProvider.BACHS);
   });
 
   it('uses Bachs for USD wallet when Bachs wallet product is configured', () => {

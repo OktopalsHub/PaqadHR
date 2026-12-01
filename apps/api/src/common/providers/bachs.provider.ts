@@ -60,7 +60,7 @@ function readUsdScheme(data: CreatePaymentData): 'ach' | 'wire' | 'rtp' {
 }
 
 function readBankAddress(metadata?: Record<string, unknown>): BachsBankAddress | undefined {
-  const raw = metadata?.bachsBankAddress ?? metadata?.noahHolderAddress;
+  const raw = metadata?.bachsBankAddress;
   if (!raw || typeof raw !== 'object') return undefined;
   const addr = raw as Record<string, unknown>;
   const line1 = typeof addr.line1 === 'string' ? addr.line1.trim() : '';

@@ -14,10 +14,8 @@ export function serializeTenantSettings<T extends { settings: TenantSettingsData
         ...billing,
         identityBvn: undefined,
         identityNin: undefined,
-        monnifyBvn: undefined,
-        monnifyNin: undefined,
-        hasIdentityBvn: Boolean(billing.identityBvn ?? billing.monnifyBvn),
-        hasIdentityNin: Boolean(billing.identityNin ?? billing.monnifyNin),
+        hasIdentityBvn: Boolean(billing.identityBvn),
+        hasIdentityNin: Boolean(billing.identityNin),
       },
     },
   };

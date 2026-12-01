@@ -133,5 +133,10 @@ export function buildNormalizedAccount(
   const normalizedAccount = isCryptoMethod
     ? rawAccount.trim()
     : normalizeAccountNumber(normalizedCurrency, rawAccount);
-  return { rawAccount, normalizedAccount, normalizedBankCode: undefined, isCrypto: isCryptoMethod };
+  return {
+    rawAccount,
+    normalizedAccount,
+    normalizedBankCode: undefined,
+    isCrypto: isCryptoMethod,
+  };
 }

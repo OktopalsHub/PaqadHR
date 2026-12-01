@@ -26,8 +26,10 @@ export class PaymentMethodVerificationService {
   private readonly logger = new Logger(PaymentMethodVerificationService.name);
 
   constructor(
-    @InjectRepository(PaymentMethod) private readonly repo: Repository<PaymentMethod>,
-    @InjectRepository(TenantMember) private readonly memberRepo: Repository<TenantMember>,
+    @InjectRepository(PaymentMethod)
+    private readonly repo: Repository<PaymentMethod>,
+    @InjectRepository(TenantMember)
+    private readonly memberRepo: Repository<TenantMember>,
     private readonly authService: AuthService,
     private readonly auditLogsService: AuditLogsService,
     private readonly notificationHelper: NotificationHelperService,
@@ -115,7 +117,9 @@ export class PaymentMethodVerificationService {
       throw new BadRequestException('Status must be verified, rejected, or suspended');
     if (dto.status === PaymentMethodStatus.REJECTED && !dto.notes?.trim())
       throw new BadRequestException('Rejection reason is required');
-    const pm = await this.repo.findOne({ where: { id: paymentMethodId, tenantId } });
+    const pm = await this.repo.findOne({
+      where: { id: paymentMethodId, tenantId },
+    });
     if (!pm) throw new NotFoundException('Payment method not found');
     if (pm.memberId === verifierMemberId)
       throw new ForbiddenException('You cannot verify your own payment account');
