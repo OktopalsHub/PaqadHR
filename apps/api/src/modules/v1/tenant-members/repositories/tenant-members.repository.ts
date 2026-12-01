@@ -148,8 +148,12 @@ export class TenantMemberRepository extends Repository<TenantMember> {
   async findMembershipByUserAndTenant(
     userId: string,
     tenantId: string,
+    columns?: (keyof TenantMember)[],
   ): Promise<TenantMember | null> {
-    return this.tenantMemberRepository.findOne({ where: { userId, tenantId } });
+    return this.tenantMemberRepository.findOne({
+      where: { userId, tenantId },
+      select: columns as FindOneOptions<TenantMember>['select'],
+    });
   }
 
   /** Guard lookup: one query with the columns the tenant and member guards read. */

@@ -58,4 +58,30 @@ describe('AuditLogsService durability', () => {
     for (let i = 0; i < 6; i++) await service.drainQueue();
     expect(service.queue).toHaveLength(0);
   });
+
+  it('parks a failed write in the durable pending table instead of memory', async () => {
+    const repo = { create: jest.fn((v) => v), save: jest.fn().mockRejectedValue(new Error('x')) };
+    const pending = { create: jest.fn((v) => v), save: jest.fn().mockResolvedValue(undefined) };
+    const service = new AuditLogsService(repo as never, pending as never) as unknown as {
+      queueAuditLog(e: unknown): Promise<void>;
+      queue: unknown[];
+    };
+    await service.queueAuditLog(entry(1));
+    expect(pending.save).toHaveBeenCalledTimes(1);
+    expect(service.queue).toHaveLength(0);
+  });
+
+  it('falls back to memory when the pending table write also fails', async () => {
+    const repo = { create: jest.fn((v) => v), save: jest.fn().mockRejectedValue(new Error('x')) };
+    const pending = {
+      create: jest.fn((v) => v),
+      save: jest.fn().mockRejectedValue(new Error('y')),
+    };
+    const service = new AuditLogsService(repo as never, pending as never) as unknown as {
+      queueAuditLog(e: unknown): Promise<void>;
+      queue: unknown[];
+    };
+    await service.queueAuditLog(entry(1));
+    expect(service.queue).toHaveLength(1);
+  });
 });

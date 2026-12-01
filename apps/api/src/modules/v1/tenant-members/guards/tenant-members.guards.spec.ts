@@ -41,6 +41,6 @@ describe('TenantMemberGuard', () => {
       contextFor({ params: { tenantId: 't1' }, auth: { principalId: 'u1' }, tenantAccess: stale }),
     );
     expect(tenantRepository.findOne).toHaveBeenCalledTimes(1);
-    expect(members.findUserTenantMembership).toHaveBeenCalledWith('u1', 't1');
+    expect(members.findUserTenantMembership).toHaveBeenCalledWith('u1', 't1', ['id', 'role']);
   });
 });
