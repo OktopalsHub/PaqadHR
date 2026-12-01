@@ -22,6 +22,7 @@ import { WalletLedgerTransaction } from './entities/wallet-ledger-transaction.en
 import { WalletOperation } from './entities/wallet-operation.entity';
 import { BridgeWalletWebhookService } from './services/bridge-wallet-webhook.service';
 import { BridgeWalletService } from './services/bridge-wallet.service';
+import { EmployeeWithdrawalService } from './services/employee-withdrawal.service';
 import { WalletLedgerService } from './services/wallet-ledger.service';
 
 @Module({
@@ -47,7 +48,12 @@ import { WalletLedgerService } from './services/wallet-ledger.service';
     ]),
   ],
   controllers: [WalletsController, MyWalletsController],
-  providers: [BridgeWalletService, WalletLedgerService, BridgeWalletWebhookService],
+  providers: [
+    BridgeWalletService,
+    WalletLedgerService,
+    BridgeWalletWebhookService,
+    EmployeeWithdrawalService,
+  ],
   exports: [BridgeWalletService, WalletLedgerService, BridgeWalletWebhookService],
 })
 export class WalletsModule {}

@@ -19,9 +19,11 @@ import { TenantMember } from '../../tenant-members/entities/tenant-member.entity
 import { User } from '../../users/entities/user.entity';
 import { CreateBridgeVirtualAccountDto } from '../dto/create-bridge-virtual-account.dto';
 import { CreateBridgeWalletDto } from '../dto/create-bridge-wallet.dto';
+import { CreateEmployeeWithdrawalDto } from '../dto/create-employee-withdrawal.dto';
 import { LinkBridgeExternalAccountDto } from '../dto/link-bridge-external-account.dto';
 import { StartEmployeeBridgeOnboardingDto } from '../dto/start-employee-bridge-onboarding.dto';
 import { BridgeWalletService } from '../services/bridge-wallet.service';
+import { EmployeeWithdrawalService } from '../services/employee-withdrawal.service';
 
 @ApiTags('Employee wallet')
 @Controller('wallets/me/bridge')
@@ -30,6 +32,7 @@ import { BridgeWalletService } from '../services/bridge-wallet.service';
 export class MyWalletsController {
   constructor(
     private readonly bridgeWallets: BridgeWalletService,
+    private readonly withdrawals: EmployeeWithdrawalService,
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     @InjectRepository(TenantMember) private readonly memberRepository: Repository<TenantMember>,
   ) {}
@@ -157,5 +160,20 @@ export class MyWalletsController {
       sourceCurrency: dto.sourceCurrency,
       network: dto.network,
     });
+  }
+
+  @Get('withdrawal-accounts')
+  @RateLimit(RateLimitPresets.SENSITIVE)
+  async withdrawalAccounts(@Req() request: IAuthenticatedUserRequest) {
+    return this.withdrawals.listAccounts(request.auth.principalId);
+  }
+
+  @Post('withdrawals')
+  @RateLimit(RateLimitPresets.SENSITIVE)
+  async withdraw(
+    @Body() dto: CreateEmployeeWithdrawalDto,
+    @Req() request: IAuthenticatedUserRequest,
+  ) {
+    return this.withdrawals.withdraw({ userId: request.auth.principalId, ...dto });
   }
 }

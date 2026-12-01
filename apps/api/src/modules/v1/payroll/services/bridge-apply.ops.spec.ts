@@ -129,4 +129,28 @@ describe('BridgeApplyOps transfer failure handling', () => {
       expect(helper.markBankPayoutForReview).toHaveBeenCalled();
     },
   );
+
+  it('settles an employee-started withdrawal that has no payroll item', async () => {
+    const latest = {
+      id: 'op-1',
+      status: 'processing',
+      kind: 'withdrawal',
+      payrollItemId: null,
+      sourceAmount: '10',
+      sourceCurrency: 'USDC',
+      idempotencyKey: 'withdrawal:u1:r1',
+      metadata: { sourceReservedAccountId: 'res', settlementAccountId: 'clr' },
+    };
+    const { ops, ledger, operationRepo, itemUpdate } = build(latest);
+    operationRepo.findOne.mockResolvedValue({ ...latest });
+
+    await ops.applyTransferState('transfer-1', 'payment_processed', 'evt-1');
+
+    expect(ledger.postInManager).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ kind: 'employee_bank_withdrawal' }),
+    );
+    expect(latest.status).toBe('completed');
+    expect(itemUpdate.execute).not.toHaveBeenCalled();
+  });
 });
