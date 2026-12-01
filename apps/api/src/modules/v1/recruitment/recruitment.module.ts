@@ -38,6 +38,7 @@ import { InterviewService } from './services/interview.service';
 import { JobOpeningService } from './services/job-opening.service';
 import { RecruitmentAiService } from './services/recruitment-ai.service';
 import { RecruitmentCandidateMailer } from './services/recruitment-candidate-mailer.service';
+import { RecruitmentDashboardService } from './services/recruitment-dashboard.service';
 import { RecruitmentEmailTemplateService } from './services/recruitment-email-template.service';
 import { RecruitmentInterviewNotifier } from './services/recruitment-interview-notifier.service';
 import { RecruitmentOfferService } from './services/recruitment-offer.service';
@@ -79,6 +80,7 @@ import { RecruitmentTalentPoolService } from './services/recruitment-talent-pool
   ],
   providers: [
     JobOpeningService,
+    RecruitmentDashboardService,
     JobOpeningRepository,
     CandidateService,
     CandidateRepository,
