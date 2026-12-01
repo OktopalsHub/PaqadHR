@@ -123,16 +123,12 @@ export class SettingsReaderService {
   }
 
   private hydrateBillingSettings(billing: BillingSettings): BillingSettings {
-    const identityBvn =
-      this.decryptIfNeeded(billing.identityBvn) ?? this.decryptIfNeeded(billing.monnifyBvn);
-    const identityNin =
-      this.decryptIfNeeded(billing.identityNin) ?? this.decryptIfNeeded(billing.monnifyNin);
+    const identityBvn = this.decryptIfNeeded(billing.identityBvn);
+    const identityNin = this.decryptIfNeeded(billing.identityNin);
     return {
       ...billing,
       identityBvn,
       identityNin,
-      monnifyBvn: undefined,
-      monnifyNin: undefined,
     };
   }
 

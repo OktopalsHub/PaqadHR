@@ -48,7 +48,10 @@ function createCheckoutService() {
     countryCode: 'NG',
     preferredCurrency: 'NGN',
   });
-  repos.userRepo.findOne.mockResolvedValue({ id: USER_ID, email: 'owner@example.com' });
+  repos.userRepo.findOne.mockResolvedValue({
+    id: USER_ID,
+    email: 'owner@example.com',
+  });
   repos.tenantMemberRepo.count.mockResolvedValue(1);
   repos.tenantMemberRepo.findOne.mockResolvedValue({ id: 'member-1' });
   providers.billingProviderFactory.resolveBillingProvider.mockReturnValue(BillingProvider.BACHS);

@@ -116,7 +116,11 @@ export class SubscriptionsService {
 
   async setTenantRegion(
     tenantId: string,
-    data: { countryCode: string; timezone?: string; preferredCurrency?: string },
+    data: {
+      countryCode: string;
+      timezone?: string;
+      preferredCurrency?: string;
+    },
   ) {
     return this.regionService.setTenantRegion(tenantId, data);
   }

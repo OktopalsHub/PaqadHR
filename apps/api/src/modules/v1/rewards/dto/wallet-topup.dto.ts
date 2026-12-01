@@ -21,7 +21,7 @@ export class WalletTopupCompleteDto {
   @Max(WALLET_TOPUP_MAX_AMOUNT)
   amount?: number;
 
-  /** Monnify transactionReference from init / redirect — verify fallback. */
+  /** Provider transactionReference from init / redirect — verify fallback. */
   @IsOptional()
   @IsString()
   @MinLength(4)

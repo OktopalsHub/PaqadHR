@@ -158,7 +158,10 @@ export class GeoLocationHelper {
     timezone?: string | null;
   }): Promise<{ countryCode: string; detectionMethod: string }> {
     if (options.stored) {
-      return { countryCode: options.stored.toUpperCase(), detectionMethod: 'stored' };
+      return {
+        countryCode: options.stored.toUpperCase(),
+        detectionMethod: 'stored',
+      };
     }
 
     const fromHeaders = options.headers
@@ -201,7 +204,10 @@ export class GeoLocationHelper {
     if (code === 'NG') {
       return { currency: 'NGN', timezone: 'Africa/Lagos' };
     }
-    return { currency: getDefaultFiatCurrencyForCountry(code), timezone: 'UTC' };
+    return {
+      currency: getDefaultFiatCurrencyForCountry(code),
+      timezone: 'UTC',
+    };
   }
 
   static toStoredCountryCode(code: string | null | undefined): string | null {
@@ -279,7 +285,10 @@ export class GeoLocationHelper {
     headers?: Record<string, string | string[] | undefined>,
     options?: {
       userCountryCode?: string | null;
-      siblingTenant?: { countryCode: string | null; preferredCurrency: string | null } | null;
+      siblingTenant?: {
+        countryCode: string | null;
+        preferredCurrency: string | null;
+      } | null;
     },
   ): Promise<T> {
     const current = GeoLocationHelper.toStoredCountryCode(tenant.countryCode);

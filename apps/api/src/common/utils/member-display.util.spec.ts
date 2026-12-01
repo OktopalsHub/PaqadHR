@@ -3,20 +3,32 @@ import { formatInviteeDisplayName, formatMemberDisplayName } from './member-disp
 describe('member-display.util', () => {
   it('prefers full legal name over preferred name', () => {
     expect(
-      formatMemberDisplayName({ preferredName: 'Dan', firstName: 'Daniel', lastName: 'Mbazu' }),
+      formatMemberDisplayName({
+        preferredName: 'Dan',
+        firstName: 'Daniel',
+        lastName: 'Mbazu',
+      }),
     ).toBe('Daniel Mbazu');
   });
 
   it('includes middle name in full display', () => {
     expect(
-      formatMemberDisplayName({ firstName: 'Joy', middleName: 'A.', lastName: 'Ibinichina' }),
+      formatMemberDisplayName({
+        firstName: 'Joy',
+        middleName: 'A.',
+        lastName: 'Ibinichina',
+      }),
     ).toBe('Joy A. Ibinichina');
   });
 
   it('falls back to preferred name when legal name is empty', () => {
-    expect(formatMemberDisplayName({ preferredName: 'Dan', firstName: '', lastName: '' })).toBe(
-      'Dan',
-    );
+    expect(
+      formatMemberDisplayName({
+        preferredName: 'Dan',
+        firstName: '',
+        lastName: '',
+      }),
+    ).toBe('Dan');
   });
 
   it('does not fall back to user identity fields', () => {

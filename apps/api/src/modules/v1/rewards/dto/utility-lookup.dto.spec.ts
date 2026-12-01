@@ -1,7 +1,11 @@
 import { UtilityLookupDto } from './utility-lookup.dto';
 import { failedProperties, validationErrors } from './validate-dto.testing';
 
-const valid = { countryCode: 'NG', billerId: 'ikeja-electric', accountNumber: '1234567890' };
+const valid = {
+  countryCode: 'NG',
+  billerId: 'ikeja-electric',
+  accountNumber: '1234567890',
+};
 
 describe('UtilityLookupDto', () => {
   it('accepts a valid lookup', () => {

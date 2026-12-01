@@ -33,14 +33,16 @@ export function buildProviderDoubles() {
   const mapStatus = jest.fn((status: string) =>
     status === 'active' ? SubscriptionStatus.ACTIVE : SubscriptionStatus.INACTIVE,
   );
-  const bachsProvider = { parseWebhook: jest.fn(), mapStatus, createCheckout: jest.fn() };
-  const monnifyProvider = { parseWebhook: jest.fn(), mapStatus };
+  const bachsProvider = {
+    parseWebhook: jest.fn(),
+    mapStatus,
+    createCheckout: jest.fn(),
+  };
 
   const billingProviderFactory = {
     getNombaProvider: () => nombaProvider,
     getProviderByEnum: jest.fn((provider: BillingProvider) => {
       if (provider === BillingProvider.BACHS) return bachsProvider;
-      if (provider === BillingProvider.MONNIFY) return monnifyProvider;
       return nombaProvider;
     }),
     getProviderForCountry: jest.fn(() => nombaProvider),
@@ -54,7 +56,6 @@ export function buildProviderDoubles() {
   return {
     nombaProvider,
     bachsProvider,
-    monnifyProvider,
     billingProviderFactory,
   };
 }
@@ -80,7 +81,13 @@ export function buildRepositoryDoubles() {
   const userRepo = { findOne: jest.fn() };
   const tenantMemberRepo = { count: jest.fn(), findOne: jest.fn() };
 
-  return { billingEventRepo, subscriptionRepo, tenantRepo, userRepo, tenantMemberRepo };
+  return {
+    billingEventRepo,
+    subscriptionRepo,
+    tenantRepo,
+    userRepo,
+    tenantMemberRepo,
+  };
 }
 
 export function buildPlanPrice(overrides: Record<string, unknown> = {}) {

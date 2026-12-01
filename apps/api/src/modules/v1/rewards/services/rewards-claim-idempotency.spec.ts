@@ -12,7 +12,6 @@ function createRewardsService(claimService: { claim: jest.Mock }) {
     {} as never,
     {} as never,
     {} as never,
-    {} as never,
   );
 }
 

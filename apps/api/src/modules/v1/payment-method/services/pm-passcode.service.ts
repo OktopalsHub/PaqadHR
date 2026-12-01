@@ -11,7 +11,8 @@ import { PaymentSecurityService } from './payment-security.service';
 @Injectable()
 export class PmPasscodeService {
   constructor(
-    @InjectRepository(PaymentMethod) private readonly repo: Repository<PaymentMethod>,
+    @InjectRepository(PaymentMethod)
+    private readonly repo: Repository<PaymentMethod>,
     @InjectRepository(PaymentMethodPasscodeHistory)
     private readonly historyRepo: Repository<PaymentMethodPasscodeHistory>,
     private readonly paymentSecurityService: PaymentSecurityService,
@@ -23,7 +24,9 @@ export class PmPasscodeService {
     memberId: string,
     dto: PasscodeChangeDto,
   ): Promise<void> {
-    const pm = await this.repo.findOne({ where: { id: paymentMethodId, tenantId, memberId } });
+    const pm = await this.repo.findOne({
+      where: { id: paymentMethodId, tenantId, memberId },
+    });
     if (!pm) throw new NotFoundException('Payment method not found');
     await this.paymentSecurityService.changePasscode(
       memberId,
@@ -40,7 +43,9 @@ export class PmPasscodeService {
   }
 
   async getPasscodeHistory(paymentMethodId: string, tenantId: string, memberId: string) {
-    const pm = await this.repo.findOne({ where: { id: paymentMethodId, tenantId, memberId } });
+    const pm = await this.repo.findOne({
+      where: { id: paymentMethodId, tenantId, memberId },
+    });
     if (!pm) throw new NotFoundException('Payment method not found');
     return this.historyRepo.find({
       where: { paymentMethodId },

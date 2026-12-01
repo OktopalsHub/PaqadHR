@@ -1,7 +1,9 @@
 import type { PaymentMethod } from '../entities/payment-method.entity';
 import { PmCreationService } from './pm-creation.service';
 
-type Switcher = { saveSwitchingPrimary(pm: PaymentMethod, makePrimary: boolean): Promise<unknown> };
+type Switcher = {
+  saveSwitchingPrimary(pm: PaymentMethod, makePrimary: boolean): Promise<unknown>;
+};
 
 function build() {
   const txRepo = {
@@ -16,20 +18,31 @@ function build() {
       ),
     },
   };
-  const service = Object.create(PmCreationService.prototype) as Switcher & { repo: unknown };
+  const service = Object.create(PmCreationService.prototype) as Switcher & {
+    repo: unknown;
+  };
   service.repo = repo;
   return { service, repo, txRepo };
 }
 
 describe('PmCreationService primary switch', () => {
-  const pm = { id: 'new', tenantId: 't', memberId: 'm', isPrimary: true } as PaymentMethod;
+  const pm = {
+    id: 'new',
+    tenantId: 't',
+    memberId: 'm',
+    isPrimary: true,
+  } as PaymentMethod;
 
   it('demotes the other primaries and saves in one transaction', async () => {
     const { service, repo, txRepo } = build();
     await service.saveSwitchingPrimary(pm, true);
     expect(repo.manager.transaction).toHaveBeenCalledTimes(1);
     expect(txRepo.update).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: 't', memberId: 'm', isPrimary: true }),
+      expect.objectContaining({
+        tenantId: 't',
+        memberId: 'm',
+        isPrimary: true,
+      }),
       { isPrimary: false },
     );
     expect(txRepo.save).toHaveBeenCalledWith(pm);

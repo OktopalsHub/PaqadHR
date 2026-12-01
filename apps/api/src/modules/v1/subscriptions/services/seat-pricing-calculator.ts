@@ -172,7 +172,9 @@ export class SeatPricingCalculator {
     const stuck = await this.subscriptionRepository
       .createQueryBuilder('sub')
       .where('sub.status = :active', { active: SubscriptionStatus.ACTIVE })
-      .andWhere('sub.billing_provider = :nomba', { nomba: BillingProvider.NOMBA })
+      .andWhere('sub.billing_provider = :nomba', {
+        nomba: BillingProvider.NOMBA,
+      })
       .andWhere(`sub.usage_metrics ? 'pendingSeatCount'`)
       .getMany();
 

@@ -161,7 +161,10 @@ export class TenantWalletService {
       .createQueryBuilder()
       .update(TenantWallet)
       .set({ balanceAmount: () => 'balance_amount - :amount' })
-      .where('tenant_id = :tenantId AND balance_amount >= :amount', { tenantId, amount })
+      .where('tenant_id = :tenantId AND balance_amount >= :amount', {
+        tenantId,
+        amount,
+      })
       .execute();
 
     if (result.affected === 0) {
@@ -296,16 +299,6 @@ export class TenantWalletService {
     const memberId = await this.requireTenantMemberActor(tenantId, actorMemberId);
     const repo = this.dataSource.getRepository(TenantWallet);
     const wallet = await this.ensureWallet(tenantId);
-    if (enabled) {
-      const tenant = await this.tenantsService.getTenant(tenantId);
-      const walletProvider = resolveRewardsWalletPaymentProvider(
-        tenant.countryCode,
-        wallet.currencyCode,
-      );
-      if (walletProvider === PaymentProvider.FINCRA) {
-        throw new BadRequestException(WALLET_SAVED_CARD_UNSUPPORTED);
-      }
-    }
     wallet.autoTopupEnabled = enabled;
     wallet.autoTopupThreshold = threshold;
     wallet.autoTopupAmount = amount;

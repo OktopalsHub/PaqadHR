@@ -15,8 +15,5 @@ export enum TransactionType {
 export enum PaymentProvider {
   BRIDGE = 'bridge',
   NOMBA = 'nomba',
-  MONNIFY = 'monnify',
-  NOAH = 'noah',
   BACHS = 'bachs',
-  FINCRA = 'fincra',
 }

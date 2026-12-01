@@ -1,6 +1,4 @@
 import { getBridgePayrollCapabilities } from './bridge-payroll-capabilities.config';
-import { isAllowedFincraBaseUrl, isFincraLive } from './fincra.config';
-import { isMonnifyLive, MONNIFY_PRODUCTION_BASE_URL } from './monnify.config';
 import { parseDurationToMs } from './parse-duration.util';
 import { resolveTrustedOrigins } from './trusted-origins';
 
@@ -28,11 +26,11 @@ export function resolveNgRewardsDepositProvider(): string {
 }
 
 export function resolveIntlPayrollProvider(): string {
-  return (process.env.INTL_PAYROLL_PROVIDER || 'noah').trim().toLowerCase();
+  return (process.env.INTL_PAYROLL_PROVIDER || 'bachs').trim().toLowerCase();
 }
 
 export function resolveIntlRewardsDepositProvider(): string {
-  return (process.env.INTL_REWARDS_DEPOSIT_PROVIDER || 'noah').trim().toLowerCase();
+  return (process.env.INTL_REWARDS_DEPOSIT_PROVIDER || 'bachs').trim().toLowerCase();
 }
 
 export function resolveNgRewardsAirtimeProvider(): string {
@@ -169,109 +167,6 @@ export function collectNombaErrors(isProduction: boolean): {
       warnings.push(
         'NOMBA_LIVE is not true but NOMBA_BASE_URL is production — pair sandbox credentials with sandbox.nomba.com',
       );
-    }
-  }
-  return { errors, warnings };
-}
-
-export function collectMonnifyErrors(
-  isProduction: boolean,
-  ngPayrollProvider: string,
-  ngRewardsAirtimeProvider: string,
-): { errors: string[]; warnings: string[] } {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  const monnifyLive = isMonnifyLive();
-
-  if (monnifyLive && !isProduction) {
-    warnings.push(
-      'MONNIFY_LIVE=true while NODE_ENV is not production — real Monnify charges may run outside production app mode',
-    );
-  }
-  if (monnifyLive) {
-    if (!process.env.MONNIFY_WEBHOOK_SECRET?.trim()) {
-      errors.push('MONNIFY_WEBHOOK_SECRET is required when MONNIFY_LIVE=true');
-    }
-    if (
-      ngPayrollProvider === 'monnify' &&
-      (!process.env.MONNIFY_API_KEY?.trim() ||
-        !process.env.MONNIFY_SECRET_KEY?.trim() ||
-        !process.env.MONNIFY_CONTRACT_CODE?.trim())
-    ) {
-      errors.push(
-        'MONNIFY_LIVE=true with NG_PAYROLL_PROVIDER=monnify requires MONNIFY_API_KEY, MONNIFY_SECRET_KEY, and MONNIFY_CONTRACT_CODE',
-      );
-    }
-  }
-  if (isProduction) {
-    if (
-      ngPayrollProvider === 'monnify' &&
-      (!process.env.MONNIFY_API_KEY?.trim() ||
-        !process.env.MONNIFY_SECRET_KEY?.trim() ||
-        !process.env.MONNIFY_CONTRACT_CODE?.trim())
-    ) {
-      warnings.push(
-        'NG_PAYROLL_PROVIDER=monnify but MONNIFY_API_KEY/SECRET_KEY/CONTRACT_CODE is incomplete',
-      );
-    }
-    if (process.env.MONNIFY_API_KEY?.trim() && !process.env.MONNIFY_WEBHOOK_SECRET?.trim()) {
-      if (monnifyLive) {
-        errors.push('MONNIFY_WEBHOOK_SECRET is required in production when MONNIFY_LIVE=true');
-      } else {
-        warnings.push(
-          'MONNIFY_WEBHOOK_SECRET is not set — Monnify webhooks will fall back to the secret key',
-        );
-      }
-    }
-  }
-  const monnifyBase = process.env.MONNIFY_BASE_URL?.trim().replace(/\/$/, '');
-  if (monnifyLive && monnifyBase?.includes('sandbox.monnify.com')) {
-    warnings.push(
-      'MONNIFY_LIVE=true but MONNIFY_BASE_URL points at sandbox — credentials/host mismatch risk',
-    );
-  }
-  if (!monnifyLive && monnifyBase === MONNIFY_PRODUCTION_BASE_URL) {
-    warnings.push(
-      'MONNIFY_LIVE is not true but MONNIFY_BASE_URL is production — pair sandbox credentials with sandbox.monnify.com',
-    );
-  }
-  return { errors, warnings };
-}
-
-export function collectNoahErrors(): { errors: string[]; warnings: string[] } {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  const noahProduction = process.env.NOAH_ENVIRONMENT === 'production';
-
-  if (noahProduction) {
-    if (!process.env.NOAH_API_KEY?.trim()) {
-      errors.push('NOAH_API_KEY is required when NOAH_ENVIRONMENT=production');
-    }
-    if (!process.env.NOAH_SIGNING_PRIVATE_KEY?.trim()) {
-      errors.push('NOAH_SIGNING_PRIVATE_KEY is required when NOAH_ENVIRONMENT=production');
-    }
-  }
-  return { errors, warnings };
-}
-
-export function collectFincraErrors(isProduction: boolean): {
-  errors: string[];
-  warnings: string[];
-} {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-
-  const fincraBaseUrl = process.env.FINCRA_BASE_URL?.trim().replace(/\/$/, '');
-  if (fincraBaseUrl && !isAllowedFincraBaseUrl(fincraBaseUrl)) {
-    errors.push(
-      'FINCRA_BASE_URL must use HTTPS and point to api.fincra.com or sandboxapi.fincra.com',
-    );
-  }
-  if (isFincraLive() && !process.env.FINCRA_WEBHOOK_SECRET?.trim()) {
-    if (isProduction) {
-      errors.push('FINCRA_LIVE=true but FINCRA_WEBHOOK_SECRET is empty');
-    } else {
-      warnings.push('FINCRA_LIVE=true but FINCRA_WEBHOOK_SECRET is empty');
     }
   }
   return { errors, warnings };

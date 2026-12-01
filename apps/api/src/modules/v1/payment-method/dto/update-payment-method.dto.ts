@@ -22,20 +22,31 @@ export class UpdatePaymentMethodDto {
   @IsString()
   @MaxLength(255, { message: 'Display name cannot exceed 255 characters' })
   displayName?: string;
-  @ApiProperty({ description: 'Bank name (max 120 characters)', required: false })
+  @ApiProperty({
+    description: 'Bank name (max 120 characters)',
+    required: false,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(120, { message: 'Bank name cannot exceed 120 characters' })
   bankName?: string;
-  @ApiProperty({ description: 'Bank code (max 20 characters)', required: false })
+  @ApiProperty({
+    description: 'Bank code (max 20 characters)',
+    required: false,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20, { message: 'Bank code cannot exceed 20 characters' })
   bankCode?: string;
-  @ApiProperty({ description: 'Account holder name (max 160 characters)', required: false })
+  @ApiProperty({
+    description: 'Account holder name (max 160 characters)',
+    required: false,
+  })
   @IsOptional()
   @IsString()
-  @MaxLength(160, { message: 'Account holder name cannot exceed 160 characters' })
+  @MaxLength(160, {
+    message: 'Account holder name cannot exceed 160 characters',
+  })
   accountName?: string;
   @ApiProperty({
     description: 'Bank account number (max 17 digits to support various countries)',
@@ -45,17 +56,29 @@ export class UpdatePaymentMethodDto {
   @IsString()
   @MaxLength(34, { message: 'Account number cannot exceed 34 characters' })
   accountNumber?: string;
-  @ApiProperty({ description: 'Country code (2 characters, ISO format)', required: false })
+  @ApiProperty({
+    description: 'Country code (2 characters, ISO format)',
+    required: false,
+  })
   @IsOptional()
   @IsString()
-  @MaxLength(2, { message: 'Country code must be exactly 2 characters (ISO format)' })
-  @MinLength(2, { message: 'Country code must be exactly 2 characters (ISO format)' })
+  @MaxLength(2, {
+    message: 'Country code must be exactly 2 characters (ISO format)',
+  })
+  @MinLength(2, {
+    message: 'Country code must be exactly 2 characters (ISO format)',
+  })
   country?: string;
-  @ApiProperty({ description: 'Set as primary payment method', required: false })
+  @ApiProperty({
+    description: 'Set as primary payment method',
+    required: false,
+  })
   @IsOptional()
   @IsBoolean()
   isPrimary?: boolean;
-  @ApiProperty({ description: 'Current member payment passcode for verification' })
+  @ApiProperty({
+    description: 'Current member payment passcode for verification',
+  })
   @IsNotEmpty({ message: 'Current passcode is required' })
   @IsString()
   @MinLength(6)

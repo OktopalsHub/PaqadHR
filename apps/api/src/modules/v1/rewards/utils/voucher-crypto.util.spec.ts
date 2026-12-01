@@ -35,7 +35,9 @@ describe('voucher encryption', () => {
   it('passes null and instruction-only vouchers through the column transformer', () => {
     expect(voucherTransformer.to(null)).toBeNull();
     expect(voucherTransformer.from(null)).toBeNull();
-    expect(voucherTransformer.to({ instructions: 'soon' })).toEqual({ instructions: 'soon' });
+    expect(voucherTransformer.to({ instructions: 'soon' })).toEqual({
+      instructions: 'soon',
+    });
   });
 
   it('rejects a tampered ciphertext instead of returning garbage', () => {

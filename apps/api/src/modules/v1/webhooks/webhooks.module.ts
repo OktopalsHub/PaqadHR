@@ -9,9 +9,6 @@ import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { WalletsModule } from '../wallets/wallets.module';
 import { WebhooksController } from './controllers/webhooks.controller';
 import { BachsWebhookService } from './services/bachs-webhook.service';
-import { FincraWebhookService } from './services/fincra-webhook.service';
-import { MonnifyWebhookService } from './services/monnify-webhook.service';
-import { NoahWebhookService } from './services/noah-webhook.service';
 import { NombaWebhookService } from './services/nomba-webhook.service';
 import { TremendousWebhookService } from './services/tremendous-webhook.service';
 
@@ -26,13 +23,6 @@ import { TremendousWebhookService } from './services/tremendous-webhook.service'
     WalletsModule,
   ],
   controllers: [WebhooksController],
-  providers: [
-    NombaWebhookService,
-    MonnifyWebhookService,
-    NoahWebhookService,
-    FincraWebhookService,
-    BachsWebhookService,
-    TremendousWebhookService,
-  ],
+  providers: [NombaWebhookService, BachsWebhookService, TremendousWebhookService],
 })
 export class WebhooksModule {}

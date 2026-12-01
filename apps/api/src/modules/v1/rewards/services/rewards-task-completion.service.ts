@@ -37,7 +37,9 @@ export class RewardsTaskCompletionService {
     await this.dataSource.transaction(async (manager) => {
       await this.lockTaskMember(manager, taskId, memberId);
       const submissionRepo = manager.getRepository(TaskSubmission);
-      let sub = await submissionRepo.findOne({ where: { taskId, memberId, tenantId } });
+      let sub = await submissionRepo.findOne({
+        where: { taskId, memberId, tenantId },
+      });
       if (sub?.status === 'completed') throw new BadRequestException('Task already completed');
       if (!sub)
         sub = submissionRepo.create({
@@ -58,12 +60,18 @@ export class RewardsTaskCompletionService {
         await this.creditTaskPoints(manager, tenantId, memberId, task.points, task.title);
     });
     if (isInstant) this.notifyTaskPoints(tenantId, memberId, task.points, task.title);
-    return { success: true, status, pointsAwarded: isInstant ? task.points : 0 };
+    return {
+      success: true,
+      status,
+      pointsAwarded: isInstant ? task.points : 0,
+    };
   }
 
   async approveSubmission(tenantId: string, taskId: string, submissionId: string, actorId: string) {
     const submissionRepo = this.dataSource.getRepository(TaskSubmission);
-    const sub = await submissionRepo.findOne({ where: { id: submissionId, tenantId, taskId } });
+    const sub = await submissionRepo.findOne({
+      where: { id: submissionId, tenantId, taskId },
+    });
     if (!sub) throw new BadRequestException('Submission not found');
     if (sub.status === 'completed') throw new BadRequestException('Submission already approved');
     if (actorId === sub.memberId)
@@ -91,7 +99,9 @@ export class RewardsTaskCompletionService {
 
   async rejectSubmission(tenantId: string, taskId: string, submissionId: string, actorId: string) {
     const submissionRepo = this.dataSource.getRepository(TaskSubmission);
-    const sub = await submissionRepo.findOne({ where: { id: submissionId, tenantId, taskId } });
+    const sub = await submissionRepo.findOne({
+      where: { id: submissionId, tenantId, taskId },
+    });
     if (!sub) throw new BadRequestException('Submission not found');
     if (actorId === sub.memberId)
       throw new BadRequestException('You cannot reject your own task submission');
@@ -180,7 +190,10 @@ export class RewardsTaskCompletionService {
 
   private notifyTaskPoints(tenantId: string, memberId: string, points: number, taskTitle: string) {
     this.notificationHelper
-      .sendTaskCompletionPointsNotification(memberId, tenantId, { points, taskTitle })
+      .sendTaskCompletionPointsNotification(memberId, tenantId, {
+        points,
+        taskTitle,
+      })
       .catch((error) => this.logger.error('Failed to send task completion notification', error));
   }
 }

@@ -63,10 +63,12 @@ export class TenantWalletTopupService {
     initiatedByMemberId: string,
   ): Promise<TenantWallet> {
     const wallet = await this.walletService.ensureWallet(tenantId);
-    const tenant = await this.tenantRepository.findOne({ where: { id: tenantId } });
+    const tenant = await this.tenantRepository.findOne({
+      where: { id: tenantId },
+    });
     const provider = resolveRewardsWalletPaymentProvider(tenant?.countryCode, wallet.currencyCode);
     const reference =
-      provider === PaymentProvider.MONNIFY || provider === PaymentProvider.BACHS
+      provider === PaymentProvider.BACHS
         ? buildWalletTopupOrderRef(provider, tenantId)
         : `manual-topup-${randomUUID()}`;
     return this.chargeAndCredit(
@@ -84,7 +86,11 @@ export class TenantWalletTopupService {
     tenantId: string,
     amount: number,
     initiatedByMemberId: string,
-  ): Promise<{ checkoutUrl: string; orderReference: string; transactionReference?: string }> {
+  ): Promise<{
+    checkoutUrl: string;
+    orderReference: string;
+    transactionReference?: string;
+  }> {
     this.assertTopupAmount(amount);
     const actorMemberId = this.requireInitiatingTenantMemberId(initiatedByMemberId);
 
@@ -97,15 +103,13 @@ export class TenantWalletTopupService {
 
     const wallet = await this.walletService.ensureWallet(tenantId);
     const currency = (wallet.currencyCode || DEFAULT_WALLET_CURRENCY_FALLBACK).toUpperCase();
-    const tenant = await this.tenantRepository.findOne({ where: { id: tenantId } });
+    const tenant = await this.tenantRepository.findOne({
+      where: { id: tenantId },
+    });
     const provider = resolveRewardsWalletPaymentProvider(tenant?.countryCode, currency);
 
     const adapter = this.factory.resolveCheckoutAdapter(provider);
     if (!adapter?.isConfigured()) {
-      throw new BadRequestException(WALLET_CHECKOUT_UNAVAILABLE);
-    }
-
-    if (provider === PaymentProvider.MONNIFY && currency !== 'NGN') {
       throw new BadRequestException(WALLET_CHECKOUT_UNAVAILABLE);
     }
 
@@ -122,7 +126,9 @@ export class TenantWalletTopupService {
 
     let bachsCustomerId: string | undefined;
     if (provider === PaymentProvider.BACHS) {
-      const existingSub = await this.subscriptionRepository.findOne({ where: { tenantId } });
+      const existingSub = await this.subscriptionRepository.findOne({
+        where: { tenantId },
+      });
       const stored = existingSub?.usageMetrics?.bachsCustomerId?.trim();
       if (stored?.startsWith('cust_')) {
         bachsCustomerId = stored;
@@ -183,7 +189,7 @@ export class TenantWalletTopupService {
 
     // Prefixed order refs must belong to this tenant (BOLA).
     if (
-      /^(wm|wt|nw|wb|wf)_/i.test(input.orderReference) &&
+      /^(wt|wb)_/i.test(input.orderReference) &&
       !resolveWalletTopupProviderFromOrderRef(input.orderReference, input.tenantId)
     ) {
       return { received: true, credited: false };
@@ -276,15 +282,6 @@ export class TenantWalletTopupService {
           actorMemberId,
         },
       );
-
-      if (verified?.cardToken?.trim()) {
-        await this.persistMonnifyWalletCard(input.tenantId, {
-          cardToken: verified.cardToken.trim(),
-          customerEmail: verified.customerEmail,
-          cardLastFour: verified.cardLastFour,
-          cardBrand: verified.cardBrand,
-        });
-      }
 
       await this.clearBachsPendingCharge(input.tenantId, input.orderReference, manager);
 
@@ -383,20 +380,15 @@ export class TenantWalletTopupService {
       return;
     }
 
-    const tenant = await this.tenantRepository.findOne({ where: { id: tenantId } });
+    const tenant = await this.tenantRepository.findOne({
+      where: { id: tenantId },
+    });
     const walletProvider = resolveRewardsWalletPaymentProvider(
       tenant?.countryCode,
       wallet.currencyCode,
     );
-    if (walletProvider === PaymentProvider.FINCRA) {
-      this.logger.debug(
-        `Skipping auto-topup for tenant ${tenantId}: saved-card top-up is unavailable on ${walletProvider}`,
-      );
-      return;
-    }
-
     const chargeReference =
-      walletProvider === PaymentProvider.MONNIFY || walletProvider === PaymentProvider.BACHS
+      walletProvider === PaymentProvider.BACHS
         ? buildWalletTopupOrderRef(walletProvider, tenantId)
         : `auto-topup-${randomUUID()}`;
 
@@ -425,22 +417,20 @@ export class TenantWalletTopupService {
 
     const wallet = await this.walletService.ensureWallet(tenantId, manager);
     const currency = (wallet.currencyCode || DEFAULT_WALLET_CURRENCY_FALLBACK).toUpperCase();
-    const tenant = await this.tenantRepository.findOne({ where: { id: tenantId } });
+    const tenant = await this.tenantRepository.findOne({
+      where: { id: tenantId },
+    });
     const provider = resolveRewardsWalletPaymentProvider(tenant?.countryCode, currency);
 
     const subscription = await this.subscriptionsService.getTenantSubscription(tenantId);
     const metrics = subscription?.usageMetrics;
-    const monnifyCardToken = metrics?.monnifyWalletCardToken?.trim();
-    const monnifyCardEmail = metrics?.monnifyWalletCardEmail?.trim();
     const bachsCustomerId = metrics?.bachsCustomerId?.trim();
     const bachsPaymentMethodId = metrics?.bachsPaymentMethodId?.trim();
-    // Pick only the active wallet provider's card — never prefer a stale Monnify token over Bachs.
+    // Pick only the active wallet provider's card.
     const tokenKey =
       provider === PaymentProvider.BACHS
         ? bachsPaymentMethodId
-        : provider === PaymentProvider.MONNIFY
-          ? monnifyCardToken
-          : subscription?.paymentMethodId?.trim();
+        : subscription?.paymentMethodId?.trim();
     if (!tokenKey) {
       throw new BadRequestException(
         audience === 'admin' ? WALLET_NO_BILLING_CARD : WALLET_UNAVAILABLE_MEMBER,
@@ -449,7 +439,7 @@ export class TenantWalletTopupService {
 
     let customerEmail: string;
     try {
-      const resolved = monnifyCardEmail || (await this.resolveBillingEmail(tenantId));
+      const resolved = await this.resolveBillingEmail(tenantId);
       if (!resolved) throw new Error('Billing contact email is not configured');
       customerEmail = resolved;
     } catch (error) {
@@ -460,13 +450,7 @@ export class TenantWalletTopupService {
       );
     }
 
-    this.savedCardCharge.assertProviderAvailable(
-      provider,
-      monnifyCardToken,
-      tokenKey,
-      audience,
-      bachsCustomerId,
-    );
+    this.savedCardCharge.assertProviderAvailable(provider, tokenKey, audience, bachsCustomerId);
 
     // Reuse an in-flight Bachs charge so retries don't create a second payment.
     // Drop a stale pending ref if the webhook already credited it.
@@ -498,7 +482,6 @@ export class TenantWalletTopupService {
         description,
         initiatingMemberId,
         tokenKey,
-        monnifyCardToken,
         bachsCustomerId,
       );
     } catch (error) {
@@ -648,33 +631,15 @@ export class TenantWalletTopupService {
   }
 
   private async persistBachsCustomerId(tenantId: string, customerId: string): Promise<void> {
-    const sub = await this.subscriptionRepository.findOne({ where: { tenantId } });
+    const sub = await this.subscriptionRepository.findOne({
+      where: { tenantId },
+    });
     if (!sub) return;
     if (sub.usageMetrics?.bachsCustomerId === customerId) return;
-    sub.usageMetrics = { ...(sub.usageMetrics ?? {}), bachsCustomerId: customerId };
-    await this.subscriptionRepository.save(sub);
-  }
-
-  private async persistMonnifyWalletCard(
-    tenantId: string,
-    card: {
-      cardToken: string;
-      customerEmail?: string;
-      cardLastFour?: string;
-      cardBrand?: string;
-    },
-  ): Promise<void> {
-    const sub = await this.subscriptionRepository.findOne({ where: { tenantId } });
-    if (!sub) return;
     sub.usageMetrics = {
       ...(sub.usageMetrics ?? {}),
-      monnifyWalletCardToken: card.cardToken,
-      ...(card.customerEmail?.trim() ? { monnifyWalletCardEmail: card.customerEmail.trim() } : {}),
+      bachsCustomerId: customerId,
     };
-    if (card.cardBrand?.trim()) sub.paymentMethodBrand = card.cardBrand.trim();
-    if (card.cardLastFour?.trim()) {
-      sub.paymentMethodLastFour = card.cardLastFour.trim().slice(-4);
-    }
     await this.subscriptionRepository.save(sub);
   }
 

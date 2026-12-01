@@ -18,7 +18,8 @@ import { PaymentSecurityService } from './payment-security.service';
 @Injectable()
 export class PayrollReadinessService {
   constructor(
-    @InjectRepository(PaymentMethod) private readonly paymentMethodRepo: Repository<PaymentMethod>,
+    @InjectRepository(PaymentMethod)
+    private readonly paymentMethodRepo: Repository<PaymentMethod>,
     private readonly paymentSecurityService: PaymentSecurityService,
     private readonly encryptionService: EncryptionService,
   ) {}

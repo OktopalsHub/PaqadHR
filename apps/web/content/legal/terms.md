@@ -52,7 +52,7 @@ These additional terms apply when you create a workspace or use paid Paqad featu
 
 1. **Subscription and billing.** Paid plans are billed per seat (or as stated on the order/checkout page). Trials convert to paid plans unless cancelled before the trial ends. Fees are non-refundable except where required by law.
 2. **Customer data and roles.** Your organisation controls workforce and payroll data you enter. You warrant you have lawful bases and notices to submit that data. For personal data processed on your behalf, the [Data Processing Addendum](/dpa) applies.
-3. **Payroll and payments.** Paqad facilitates payroll workflows and may route payouts through payment providers (for example Bachs, Nomba, Monnify, Fincra, or Noah). You are responsible for funding payouts, accurate beneficiary details, tax compliance, and following local payroll law. We are not a bank. Failed or delayed payouts caused by incorrect instructions, insufficient funds, banking rails, or third-party providers are not Paqad’s liability to the extent permitted by law.
+3. **Payroll and payments.** Paqad facilitates payroll workflows and may route payouts through payment providers (for example Bachs, Nomba, or Bridge). You are responsible for funding payouts, accurate beneficiary details, tax compliance, and following local payroll law. We are not a bank. Failed or delayed payouts caused by incorrect instructions, insufficient funds, banking rails, or third-party providers are not Paqad’s liability to the extent permitted by law.
 4. **Suspension.** We may suspend access for non-payment, security risk, or unlawful use.
 5. **Service changes.** Features may vary by plan and region. We may modify or discontinue features with reasonable notice where practicable.
 

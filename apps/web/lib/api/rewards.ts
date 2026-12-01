@@ -338,7 +338,6 @@ export async function assignPoints(params: {
 export interface RewardProviders {
   tremendous: { giftCards: boolean };
   nomba: { airtime: boolean; utility: boolean };
-  monnify: { airtime: boolean; utility: boolean };
 }
 
 export async function fetchRewardProviders(): Promise<RewardProviders> {

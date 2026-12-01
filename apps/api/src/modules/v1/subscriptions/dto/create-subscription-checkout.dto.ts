@@ -4,11 +4,16 @@ import { IsNotEmpty, IsOptional, IsString, IsUrl, Matches, MaxLength } from 'cla
 const PLAN_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export class CreateSubscriptionCheckoutDto {
-  @ApiProperty({ example: 'starter', description: 'Plan slug from the billing overview' })
+  @ApiProperty({
+    example: 'starter',
+    description: 'Plan slug from the billing overview',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  @Matches(PLAN_SLUG_PATTERN, { message: 'planSlug must be a valid plan identifier' })
+  @Matches(PLAN_SLUG_PATTERN, {
+    message: 'planSlug must be a valid plan identifier',
+  })
   planSlug: string;
 
   @ApiProperty({

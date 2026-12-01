@@ -23,7 +23,11 @@ describe('SubscriptionsService', () => {
     create: jest.Mock;
     createQueryBuilder: jest.Mock;
   };
-  let tenantRepo: { findOne: jest.Mock; save: jest.Mock; createQueryBuilder: jest.Mock };
+  let tenantRepo: {
+    findOne: jest.Mock;
+    save: jest.Mock;
+    createQueryBuilder: jest.Mock;
+  };
   let plansService: {
     getPlanPrice: jest.Mock;
     getPricesForCountry: jest.Mock;
@@ -407,7 +411,9 @@ describe('SubscriptionsService', () => {
         plan: { slug: 'scale' },
       });
 
-      const result = await service.startTrial('tenant-a', 'scale', { userId: 'user-1' });
+      const result = await service.startTrial('tenant-a', 'scale', {
+        userId: 'user-1',
+      });
 
       expect(result.planPriceId).toBe('price-2');
     });

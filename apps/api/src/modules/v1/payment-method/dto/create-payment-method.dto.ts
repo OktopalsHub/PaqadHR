@@ -26,7 +26,10 @@ export class CreatePaymentMethodDto {
   @IsOptional()
   @IsEnum(PaymentMethodType)
   type?: PaymentMethodType;
-  @ApiProperty({ description: 'Currency code (max 10 characters)', example: 'USD' })
+  @ApiProperty({
+    description: 'Currency code (max 10 characters)',
+    example: 'USD',
+  })
   @IsNotEmpty({ message: 'Currency is required' })
   @IsString()
   @MaxLength(10, { message: 'Currency code cannot exceed 10 characters' })
@@ -67,7 +70,9 @@ export class CreatePaymentMethodDto {
   @ValidateIf((o) => !o.type || o.type === PaymentMethodType.BANK)
   @IsNotEmpty({ message: 'Account name is required for bank payment method' })
   @IsString()
-  @MaxLength(160, { message: 'Account holder name cannot exceed 160 characters' })
+  @MaxLength(160, {
+    message: 'Account holder name cannot exceed 160 characters',
+  })
   accountName?: string;
   @ApiProperty({
     description:
@@ -88,12 +93,22 @@ export class CreatePaymentMethodDto {
   @ValidateIf((o) => !o.type || o.type === PaymentMethodType.BANK)
   @IsNotEmpty({ message: 'Country is required for bank payment method' })
   @IsString()
-  @MaxLength(2, { message: 'Country code must be exactly 2 characters (ISO format)' })
-  @MinLength(2, { message: 'Country code must be exactly 2 characters (ISO format)' })
+  @MaxLength(2, {
+    message: 'Country code must be exactly 2 characters (ISO format)',
+  })
+  @MinLength(2, {
+    message: 'Country code must be exactly 2 characters (ISO format)',
+  })
   country?: string;
-  @ApiProperty({ description: 'Crypto wallet address', required: false, example: '0xabc123...' })
+  @ApiProperty({
+    description: 'Crypto wallet address',
+    required: false,
+    example: '0xabc123...',
+  })
   @ValidateIf((o) => o.type === PaymentMethodType.CRYPTO || isCryptoCurrency(o.currency))
-  @IsNotEmpty({ message: 'Wallet address is required for crypto payment method' })
+  @IsNotEmpty({
+    message: 'Wallet address is required for crypto payment method',
+  })
   @IsString()
   @MaxLength(128)
   walletAddress?: string;
@@ -107,11 +122,18 @@ export class CreatePaymentMethodDto {
   @IsString()
   @MaxLength(32)
   cryptoNetwork?: string;
-  @ApiProperty({ description: 'Set as primary payment method', required: false, default: false })
+  @ApiProperty({
+    description: 'Set as primary payment method',
+    required: false,
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   isPrimary?: boolean;
-  @ApiProperty({ description: 'Member payment passcode (exactly 6 digits)', example: '123456' })
+  @ApiProperty({
+    description: 'Member payment passcode (exactly 6 digits)',
+    example: '123456',
+  })
   @IsNotEmpty({ message: 'Passcode is required' })
   @IsString()
   @MinLength(6, { message: 'Passcode must be exactly 6 characters' })

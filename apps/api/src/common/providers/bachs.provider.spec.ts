@@ -197,7 +197,7 @@ describe('BachsProvider', () => {
       merchantTxRef: 'pi_usd',
       metadata: {
         payrollItemId: 'item-usd',
-        noahHolderAddress: {
+        bachsBankAddress: {
           line1: '100 North Tryon Street',
           city: 'Charlotte',
           state: 'NC',

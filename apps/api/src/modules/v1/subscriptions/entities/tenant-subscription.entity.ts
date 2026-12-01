@@ -40,7 +40,12 @@ export class TenantSubscription extends BaseEntity {
   currentPeriodEnd: Date;
   @Column({ name: 'next_billing_date', type: 'timestamp' })
   nextBillingDate: Date;
-  @Column({ name: 'nomba_subscription_id', type: 'varchar', length: 100, nullable: true })
+  @Column({
+    name: 'nomba_subscription_id',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
   nombaSubscriptionId: string | null;
   @Column({
     name: 'billing_provider',
@@ -49,11 +54,19 @@ export class TenantSubscription extends BaseEntity {
     default: BillingProvider.NOMBA,
   })
   billingProvider: BillingProvider;
-  @Column({ name: 'external_subscription_id', type: 'varchar', length: 100, nullable: true })
+  @Column({
+    name: 'external_subscription_id',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
   externalSubscriptionId: string | null;
-  @Column({ name: 'noah_customer_id', type: 'varchar', length: 100, nullable: true })
-  noahCustomerId: string | null;
-  @Column({ name: 'payment_method_id', type: 'varchar', length: 100, nullable: true })
+  @Column({
+    name: 'payment_method_id',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
   paymentMethodId: string | null;
   @Column({ name: 'cancel_at_period_end', type: 'boolean', default: false })
   cancelAtPeriodEnd: boolean;
@@ -67,13 +80,22 @@ export class TenantSubscription extends BaseEntity {
   dunningAttemptCount: number;
   @Column({ name: 'dunning_next_retry_at', type: 'timestamp', nullable: true })
   dunningNextRetryAt: Date | null;
-  @Column({ name: 'last_payment_failure_reason', type: 'varchar', nullable: true })
+  @Column({
+    name: 'last_payment_failure_reason',
+    type: 'varchar',
+    nullable: true,
+  })
   lastPaymentFailureReason: string | null;
   @Column({ name: 'last_payment_failure_detail', type: 'text', nullable: true })
   lastPaymentFailureDetail: string | null;
   @Column({ name: 'payment_method_brand', type: 'varchar', nullable: true })
   paymentMethodBrand: string | null;
-  @Column({ name: 'payment_method_last_four', type: 'varchar', length: 4, nullable: true })
+  @Column({
+    name: 'payment_method_last_four',
+    type: 'varchar',
+    length: 4,
+    nullable: true,
+  })
   paymentMethodLastFour: string | null;
   @Column({ name: 'usage_metrics', type: 'jsonb', nullable: true })
   usageMetrics: {
@@ -86,8 +108,6 @@ export class TenantSubscription extends BaseEntity {
     pendingExtraSeats?: number;
     pendingChargeAmount?: number;
     pendingSeatChargedAt?: string;
-    monnifyWalletCardToken?: string;
-    monnifyWalletCardEmail?: string;
     /** Bachs `cust_…` used for saved-card wallet top-ups. */
     bachsCustomerId?: string;
     /** Bachs `pm_…` for wallet top-ups only — never overwrite subscription billing cards. */

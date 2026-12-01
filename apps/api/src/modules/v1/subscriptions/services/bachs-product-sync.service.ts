@@ -55,9 +55,9 @@ export class BachsProductSyncService {
       bySlugCurrency.set(`${slug}:${row.currency.toUpperCase()}`, row);
     }
 
-    const existing = await this.bachsRequest<{ items?: Array<Record<string, unknown>> }>(
-      '/v1/products?limit=100',
-    );
+    const existing = await this.bachsRequest<{
+      items?: Array<Record<string, unknown>>;
+    }>('/v1/products?limit=100');
     const paqadProducts = (existing.items ?? []).filter((item) => {
       const metadata = item.metadata as Record<string, string> | undefined;
       return metadata?.paqad === 'true';
@@ -130,7 +130,9 @@ export class BachsProductSyncService {
         if (!cleared) {
           const oldProductId = productId;
           try {
-            await this.bachsRequest(`/v1/products/${oldProductId}/archive`, { method: 'POST' });
+            await this.bachsRequest(`/v1/products/${oldProductId}/archive`, {
+              method: 'POST',
+            });
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             this.logger.warn(`Could not archive Bachs product ${oldProductId}: ${message}`);
@@ -228,7 +230,9 @@ export class BachsProductSyncService {
         ...(init?.headers ?? {}),
       },
     });
-    const payload = (await response.json().catch(() => ({}))) as T & { detail?: string };
+    const payload = (await response.json().catch(() => ({}))) as T & {
+      detail?: string;
+    };
     if (!response.ok) {
       throw new Error(payload.detail ?? `Bachs API error (${response.status})`);
     }

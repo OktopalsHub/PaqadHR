@@ -65,6 +65,10 @@ export class RewardRedemption extends BaseEntity {
   @Column({ type: 'jsonb', nullable: true })
   providerRef: ProviderRefInfo | null;
 
-  @Column({ name: 'processing_started_at', type: 'timestamptz', nullable: true })
+  @Column({
+    name: 'processing_started_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
   processingStartedAt: Date | null;
 }

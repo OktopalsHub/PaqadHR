@@ -60,7 +60,9 @@ export class ClaimBillingService {
         }
       }
       const pointsRepo = manager.getRepository(ShoutoutMemberPoints);
-      const memberPoints = await pointsRepo.findOne({ where: { tenantId, memberId } });
+      const memberPoints = await pointsRepo.findOne({
+        where: { tenantId, memberId },
+      });
       if (!memberPoints || memberPoints.currentBalance < pointsCost)
         throw new BadRequestException(
           `Insufficient points. You need ${pointsCost} points but have ${memberPoints?.currentBalance ?? 0}.`,
@@ -77,7 +79,9 @@ export class ClaimBillingService {
       if (!updateResult.affected)
         throw new BadRequestException('Insufficient points or transaction conflict.');
       const txRepo = manager.getRepository(ShoutoutPointTransaction);
-      const updatedPoints = await pointsRepo.findOneOrFail({ where: { tenantId, memberId } });
+      const updatedPoints = await pointsRepo.findOneOrFail({
+        where: { tenantId, memberId },
+      });
       await txRepo.save(
         txRepo.create({
           tenantId,
@@ -149,7 +153,12 @@ export class ClaimBillingService {
         })
         .where(
           'id = :redemptionId AND tenant_id = :tenantId AND member_id = :memberId AND status <> :failed',
-          { redemptionId, tenantId, memberId, failed: 'FAILED' as RedemptionStatus },
+          {
+            redemptionId,
+            tenantId,
+            memberId,
+            failed: 'FAILED' as RedemptionStatus,
+          },
         )
         .execute();
       if (!flip.affected) return false;
@@ -165,7 +174,9 @@ export class ClaimBillingService {
         })
         .execute();
       const txRepo = manager.getRepository(ShoutoutPointTransaction);
-      const updatedPoints = await pointsRepo.findOne({ where: { tenantId, memberId } });
+      const updatedPoints = await pointsRepo.findOne({
+        where: { tenantId, memberId },
+      });
       if (updatedPoints)
         await txRepo.save(
           txRepo.create({
@@ -187,16 +198,19 @@ export class ClaimBillingService {
           .where('w.tenant_id = :tenantId', { tenantId })
           .getOne();
         if (wallet) {
-          const existingRefund = await manager
-            .getRepository(TenantWalletTransaction)
-            .findOne({ where: { reference: `refund:${redemptionId}`, type: 'REFUND' } });
+          const existingRefund = await manager.getRepository(TenantWalletTransaction).findOne({
+            where: { reference: `refund:${redemptionId}`, type: 'REFUND' },
+          });
           if (!existingRefund) {
             await manager
               .getRepository(TenantWallet)
               .createQueryBuilder()
               .update(TenantWallet)
               .set({ balanceAmount: () => 'balance_amount + :amount' })
-              .where('tenant_id = :tenantId', { tenantId, amount: originalDebitAmount })
+              .where('tenant_id = :tenantId', {
+                tenantId,
+                amount: originalDebitAmount,
+              })
               .execute();
             await manager.getRepository(TenantWalletTransaction).save(
               manager.getRepository(TenantWalletTransaction).create({
@@ -241,7 +255,10 @@ export class ClaimBillingService {
         .update(RewardRedemption)
         .set({
           status: 'FAILED' as RedemptionStatus,
-          providerRef: { ...redemption.providerRef, error: 'Claim timed out before fulfillment' },
+          providerRef: {
+            ...redemption.providerRef,
+            error: 'Claim timed out before fulfillment',
+          },
           processingStartedAt: null,
         })
         .where(
@@ -261,7 +278,9 @@ export class ClaimBillingService {
           pointsCost,
         })
         .execute();
-      const updatedPoints = await pointsRepo.findOne({ where: { tenantId, memberId } });
+      const updatedPoints = await pointsRepo.findOne({
+        where: { tenantId, memberId },
+      });
       if (updatedPoints)
         await manager.getRepository(ShoutoutPointTransaction).save(
           manager.getRepository(ShoutoutPointTransaction).create({
@@ -283,16 +302,19 @@ export class ClaimBillingService {
           .getOne();
         if (
           wallet &&
-          !(await manager
-            .getRepository(TenantWalletTransaction)
-            .findOne({ where: { reference: `refund:${redemptionId}`, type: 'REFUND' } }))
+          !(await manager.getRepository(TenantWalletTransaction).findOne({
+            where: { reference: `refund:${redemptionId}`, type: 'REFUND' },
+          }))
         ) {
           await manager
             .getRepository(TenantWallet)
             .createQueryBuilder()
             .update(TenantWallet)
             .set({ balanceAmount: () => 'balance_amount + :amount' })
-            .where('tenant_id = :tenantId', { tenantId, amount: originalDebitAmount })
+            .where('tenant_id = :tenantId', {
+              tenantId,
+              amount: originalDebitAmount,
+            })
             .execute();
           await manager.getRepository(TenantWalletTransaction).save(
             manager.getRepository(TenantWalletTransaction).create({

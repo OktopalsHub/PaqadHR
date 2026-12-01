@@ -36,7 +36,10 @@ export class RewardsCatalogHandler {
   ) {
     const role = member.role?.toLowerCase();
     const includeAdminPricing = role === 'owner' || role === 'admin';
-    return this.rewardsService.getCatalog(tenantId, { includeAdminPricing, countryCode: country });
+    return this.rewardsService.getCatalog(tenantId, {
+      includeAdminPricing,
+      countryCode: country,
+    });
   }
 
   @Post('catalog/sync')
@@ -45,7 +48,9 @@ export class RewardsCatalogHandler {
   @Roles(...ADMIN_ROLES)
   @ApiOperation({ summary: 'Force sync gift catalog into tenant settings' })
   async syncCatalog(@Param('tenantId') tenantId: string) {
-    const result = await this.rewardsService.syncCatalog(tenantId, { force: true });
+    const result = await this.rewardsService.syncCatalog(tenantId, {
+      force: true,
+    });
     return { synced: result.count, providers: result.providers };
   }
 

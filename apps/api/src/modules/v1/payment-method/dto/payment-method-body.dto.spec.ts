@@ -5,7 +5,10 @@ import { DeletePaymentMethodDto } from './delete-payment-method.dto';
 import { ReviewPaymentMethodDto } from './review-payment-method.dto';
 
 const check = (cls: new () => object, plain: object) =>
-  validate(plainToInstance(cls, plain), { whitelist: true, forbidNonWhitelisted: true });
+  validate(plainToInstance(cls, plain), {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
 
 describe('DeletePaymentMethodDto', () => {
   it('accepts an empty body or a 6-digit passcode', async () => {

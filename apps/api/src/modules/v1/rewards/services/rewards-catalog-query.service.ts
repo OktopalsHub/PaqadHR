@@ -109,7 +109,13 @@ export class RewardsCatalogQueryService {
   }
 
   expectedCurrencyForCatalogCountry(catalogCountry: string): string | null {
-    const map: Record<string, string> = { NG: 'NGN', US: 'USD', GB: 'GBP', CA: 'CAD', AU: 'AUD' };
+    const map: Record<string, string> = {
+      NG: 'NGN',
+      US: 'USD',
+      GB: 'GBP',
+      CA: 'CAD',
+      AU: 'AUD',
+    };
     if (map[catalogCountry]) return map[catalogCountry];
     const euroCountries = [
       'AT',

@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import {
   isCryptoCurrency,
-  isNoahNativeCryptoCurrency,
+  isNativeCryptoCurrency,
 } from 'src/common/constants/crypto-currencies.constant';
 import { isSupportedFiatCurrency } from 'src/common/constants/supported-fiat-currencies.constant';
 import type { FiatExchangeService } from 'src/common/services/fiat-exchange.service';
@@ -36,7 +36,7 @@ export async function resolvePayrollPayoutConversion(
       (code) => !isSupportedFiatCurrency(code) && !isCryptoCurrency(code),
     );
     throw new BadRequestException(
-      isNoahNativeCryptoCurrency(unsupported[0] ?? '')
+      isNativeCryptoCurrency(unsupported[0] ?? '')
         ? `${unsupported[0]} payouts are not supported. Pay employees in USDT or USDC instead.`
         : `Cannot pay ${salary} salary in ${payout}. Supported payout currencies: NGN, USD, EUR, GBP, USDT, USDC.`,
     );

@@ -118,7 +118,9 @@ describe('RewardsCatalogService catalog sync', () => {
       },
     ]);
 
-    const products = await service.syncTremendousProducts('tenant-1', { force: true });
+    const products = await service.syncTremendousProducts('tenant-1', {
+      force: true,
+    });
     expect(listTremendousProducts).toHaveBeenCalledWith(['NG']);
     expect(products).toHaveLength(1);
     expect(products[0].productId).toBe('AMAZON_NG');
@@ -140,7 +142,9 @@ describe('RewardsCatalogService catalog sync', () => {
       },
     ]);
 
-    const products = await service.syncTremendousProducts('tenant-1', { force: true });
+    const products = await service.syncTremendousProducts('tenant-1', {
+      force: true,
+    });
     expect(listTremendousProducts).toHaveBeenCalledWith(['NG', 'GB']);
     expect(products).toHaveLength(2);
     expect(products.map((p) => p.countryCode).sort()).toEqual(['GB', 'NG']);
@@ -168,7 +172,9 @@ describe('RewardsCatalogService catalog sync', () => {
       },
     ]);
 
-    const products = await service.syncTremendousProducts('tenant-1', { force: true });
+    const products = await service.syncTremendousProducts('tenant-1', {
+      force: true,
+    });
     expect(products).toHaveLength(1);
     expect(products[0].productId).toBe('AMAZONUS');
 

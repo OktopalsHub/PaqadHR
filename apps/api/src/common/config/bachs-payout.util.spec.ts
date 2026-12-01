@@ -148,7 +148,10 @@ describe('parseBachsPayoutWebhook', () => {
 
   it('returns null when the withdrawal id is missing', () => {
     expect(
-      parseBachsPayoutWebhook({ type: 'payout.paid', data: { reference: 'pi_abc' } }),
+      parseBachsPayoutWebhook({
+        type: 'payout.paid',
+        data: { reference: 'pi_abc' },
+      }),
     ).toBeNull();
   });
 

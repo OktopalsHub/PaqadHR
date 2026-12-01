@@ -15,7 +15,11 @@ describe('payroll payout fee reserve', () => {
     );
     expect(getPayrollPayoutFeePerTransfer('NGN', 'nomba', {})).toBe(53.75);
     expect(
-      calculatePayrollPayoutFeeReserve({ currency: 'NGN', transferCount: 3, env: {} }),
+      calculatePayrollPayoutFeeReserve({
+        currency: 'NGN',
+        transferCount: 3,
+        env: {},
+      }),
     ).toEqual({ feePerTransfer: 100, transferCount: 3, total: 300 });
     expect(
       calculatePayrollPayoutFeeReserve({
@@ -40,9 +44,9 @@ describe('payroll payout fee reserve', () => {
   it('allows provider-specific values to override currency defaults', () => {
     const env = {
       PAYROLL_PAYOUT_FEE_NGN: '100',
-      PAYROLL_PAYOUT_FEE_MONNIFY_NGN: '75',
+      PAYROLL_PAYOUT_FEE_BACHS_NGN: '75',
     };
-    expect(getPayrollPayoutFeePerTransfer('NGN', 'monnify', env)).toBe(75);
+    expect(getPayrollPayoutFeePerTransfer('NGN', 'bachs', env)).toBe(75);
     expect(getPayrollPayoutFeePerTransfer('NGN', 'nomba', env)).toBe(100);
   });
 
@@ -81,7 +85,11 @@ describe('payroll payout fee reserve', () => {
     it('reserves the ₦50 NGN withdrawal fee plus the default 10% markup', () => {
       expect(getBachsWithdrawalFeePerTransfer(250_000, 'NGN')).toBe(50);
       expect(
-        resolvePayrollPayoutFeePerTransfer({ currency: 'NGN', provider: 'bachs', env: {} }),
+        resolvePayrollPayoutFeePerTransfer({
+          currency: 'NGN',
+          provider: 'bachs',
+          env: {},
+        }),
       ).toBe(55);
     });
 

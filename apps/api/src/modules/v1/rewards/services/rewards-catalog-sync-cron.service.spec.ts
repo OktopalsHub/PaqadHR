@@ -31,6 +31,8 @@ describe('RewardsCatalogSyncCronService', () => {
     await cron.syncAllTenantCatalogs();
 
     expect(rewardsService.syncCatalog).toHaveBeenCalledTimes(1);
-    expect(rewardsService.syncCatalog).toHaveBeenCalledWith('tenant-1', { force: true });
+    expect(rewardsService.syncCatalog).toHaveBeenCalledWith('tenant-1', {
+      force: true,
+    });
   });
 });

@@ -60,11 +60,11 @@ Payroll money movement routes by currency and business purpose, with no provider
 | `NOMBA_PAYROLL_NGN_ENABLED` | `true` only after Nomba payroll approval; default `false` | Enables NGN-only payroll checkout and bank payout routing through Nomba |
 | `PAYROLL_NOMBA_TRANSFER_CHARGE_NGN` | Default `50` | PaqadHR's ₦50 markup per NGN employee transfer, added to Nomba's payout fee |
 | `PAYROLL_PAYOUT_FEE_NOMBA_NGN` | Required account-confirmed amount | Nomba's separate per-transfer bank fee reserve; the shared estimate tops out at ₦50 plus VAT (₦53.75), but confirm the account tariff. Do not copy card checkout pricing here |
-| `NG_REWARDS_DEPOSIT_PROVIDER` | `nomba` \| `monnify` \| `fincra` \| `bachs` | NG wallet checkout deposits |
-| `INTL_REWARDS_DEPOSIT_PROVIDER` | `noah` \| `fincra` | Non-NG wallet checkout deposits (USD wallets use Bachs when `BACHS_WALLET_TOPUP_PRODUCT_USD` is set) |
-| `NG_REWARDS_AIRTIME_PROVIDER` | `nomba` \| `monnify` | Airtime/utilities only (not Fincra) |
+| `NG_REWARDS_DEPOSIT_PROVIDER` | `nomba` \| `bachs` | NG wallet checkout deposits |
+| `INTL_REWARDS_DEPOSIT_PROVIDER` | `bachs` | Non-NG wallet checkout deposits (USD wallets use Bachs when `BACHS_WALLET_TOPUP_PRODUCT_USD` is set) |
+| `NG_REWARDS_AIRTIME_PROVIDER` | `nomba` | Airtime/utilities only |
 
-Fincra credentials from the dashboard (**Profile → API keys and webhook Configuration**; toggle Sandbox/Live to match `FINCRA_LIVE`): **Secret Key** → `FINCRA_API_KEY` (server `api-key` header), **Public Key** → `FINCRA_PUBLIC_KEY` (checkout `x-pub-key`), **Webhook Encryption Key** → `FINCRA_WEBHOOK_SECRET`. Business ID is resolved automatically via Fincra’s profile API when unset (`FINCRA_BUSINESS_ID` optional override). `FINCRA_PAYOUT_SOURCE_CURRENCY` is optional (defaults from business country). Fincra wallet deposits are **checkout-only** — no saved-card manual top-up or automatic top-up. Bachs wallet deposits use [overlay checkout](https://docs.bachs.io/guides/checkout/overlay-checkout) (`bachs.js`) on the web app; the first checkout saves a card (`save_payment_method` + `payment_method.saved`), then manual/auto top-up charges that card off-session (`POST /v1/charges`). Fulfilment is always the `collection.succeeded` webhook, never the browser event. Webhook signatures are always required.
+Bachs wallet deposits use [overlay checkout](https://docs.bachs.io/guides/checkout/overlay-checkout) (`bachs.js`) on the web app; the first checkout saves a card (`save_payment_method` + `payment_method.saved`), then manual/auto top-up charges that card off-session (`POST /v1/charges`). Fulfilment is always the `collection.succeeded` webhook, never the browser event. Webhook signatures are always required.
 
 Bachs adaptive pricing: org-level `adaptive_pricing` may be on for **subscription** USD checkouts (local-currency chooser). **Wallet and payroll-float** Bachs checkouts always pin `billing_currency` to the wallet/float currency and credit only `expectedAmount` — never trust a larger provider figure. Bachs customers are scoped per tenant (plus-address tag) so shared billing emails cannot bind one card across workspaces.
 

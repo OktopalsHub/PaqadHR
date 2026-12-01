@@ -9,8 +9,11 @@ type Deps = {
     listBanks: jest.Mock;
     resolveBankAccount: jest.Mock;
   };
-  nomba?: { isConfigured: jest.Mock; listBanks: jest.Mock; lookupBankAccount: jest.Mock };
-  monnify?: { isConfigured: jest.Mock; listBanks: jest.Mock; lookupBankAccount: jest.Mock };
+  nomba?: {
+    isConfigured: jest.Mock;
+    listBanks: jest.Mock;
+    lookupBankAccount: jest.Mock;
+  };
 };
 
 function build(deps: Deps = {}) {
@@ -26,20 +29,14 @@ function build(deps: Deps = {}) {
     lookupBankAccount: jest.fn(),
     ...deps.nomba,
   };
-  const monnify = {
-    isConfigured: jest.fn().mockReturnValue(false),
-    listBanks: jest.fn(),
-    lookupBankAccount: jest.fn(),
-    ...deps.monnify,
-  };
-  const service = new NigerianBankService(bachs as never, nomba as never, monnify as never);
-  return { service, bachs, nomba, monnify };
+  const service = new NigerianBankService(bachs as never, nomba as never);
+  return { service, bachs, nomba };
 }
 
 describe('NigerianBankService', () => {
   describe('listBanks', () => {
     it('uses the Bachs reference list by default and merges Nomba logos', async () => {
-      const { service, monnify } = build({
+      const { service } = build({
         bachs: {
           isConfigured: jest.fn().mockReturnValue(true),
           listBanks: jest.fn().mockResolvedValue({
@@ -53,16 +50,13 @@ describe('NigerianBankService', () => {
         },
         nomba: {
           isConfigured: jest.fn().mockReturnValue(true),
-          listBanks: jest
-            .fn()
-            .mockResolvedValue([
-              { code: '232', name: 'Sterling Bank', logoUrl: 'https://cdn.example/sterling.png' },
-            ]),
-          lookupBankAccount: jest.fn(),
-        },
-        monnify: {
-          isConfigured: jest.fn().mockReturnValue(true),
-          listBanks: jest.fn().mockResolvedValue([{ code: '999992', name: 'Opay' }]),
+          listBanks: jest.fn().mockResolvedValue([
+            {
+              code: '232',
+              name: 'Sterling Bank',
+              logoUrl: 'https://cdn.example/sterling.png',
+            },
+          ]),
           lookupBankAccount: jest.fn(),
         },
       });
@@ -71,17 +65,16 @@ describe('NigerianBankService', () => {
 
       expect(banks.map((b) => b.code)).toEqual(['101', '232']);
       expect(banks[1].logoUrl).toBe('https://cdn.example/sterling.png');
-      expect(monnify.listBanks).not.toHaveBeenCalled();
     });
 
-    it('falls back to Monnify when the Bachs list fails', async () => {
-      const { service, monnify } = build({
+    it('falls back to Nomba when the Bachs list fails', async () => {
+      const { service } = build({
         bachs: {
           isConfigured: jest.fn().mockReturnValue(true),
           listBanks: jest.fn().mockRejectedValue(new Error('bachs down')),
           resolveBankAccount: jest.fn(),
         },
-        monnify: {
+        nomba: {
           isConfigured: jest.fn().mockReturnValue(true),
           listBanks: jest.fn().mockResolvedValue([{ code: '058', name: 'GTBank' }]),
           lookupBankAccount: jest.fn(),
@@ -91,7 +84,6 @@ describe('NigerianBankService', () => {
       const banks = await service.listBanks();
 
       expect(banks).toEqual([{ code: '058', name: 'GTBank' }]);
-      expect(monnify.listBanks).toHaveBeenCalled();
     });
 
     it('falls back to the static NIP list when nothing is configured', async () => {
@@ -106,7 +98,7 @@ describe('NigerianBankService', () => {
 
   describe('lookupBankAccount', () => {
     it('resolves through Bachs against the NG reference codes', async () => {
-      const { service, bachs, monnify } = build({
+      const { service, bachs, nomba } = build({
         bachs: {
           isConfigured: jest.fn().mockReturnValue(true),
           listBanks: jest.fn(),
@@ -117,7 +109,7 @@ describe('NigerianBankService', () => {
             message: null,
           }),
         },
-        monnify: {
+        nomba: {
           isConfigured: jest.fn().mockReturnValue(true),
           listBanks: jest.fn(),
           lookupBankAccount: jest.fn(),
@@ -137,11 +129,11 @@ describe('NigerianBankService', () => {
         bankCode: '101',
         bankName: 'Providus Bank',
       });
-      expect(monnify.lookupBankAccount).not.toHaveBeenCalled();
+      expect(nomba.lookupBankAccount).not.toHaveBeenCalled();
     });
 
     it('treats resolved:false as a rejection and does not fall through', async () => {
-      const { service, monnify } = build({
+      const { service, nomba } = build({
         bachs: {
           isConfigured: jest.fn().mockReturnValue(true),
           listBanks: jest.fn(),
@@ -152,7 +144,7 @@ describe('NigerianBankService', () => {
             message: 'Account number not found',
           }),
         },
-        monnify: {
+        nomba: {
           isConfigured: jest.fn().mockReturnValue(true),
           listBanks: jest.fn(),
           lookupBankAccount: jest.fn(),
@@ -162,11 +154,11 @@ describe('NigerianBankService', () => {
       await expect(service.lookupBankAccount('0123456789', '101')).rejects.toThrow(
         'Account number not found',
       );
-      expect(monnify.lookupBankAccount).not.toHaveBeenCalled();
+      expect(nomba.lookupBankAccount).not.toHaveBeenCalled();
     });
 
     it('falls through to the next provider when Bachs is unavailable', async () => {
-      const { service, monnify } = build({
+      const { service, nomba } = build({
         bachs: {
           isConfigured: jest.fn().mockReturnValue(true),
           listBanks: jest.fn(),
@@ -174,7 +166,7 @@ describe('NigerianBankService', () => {
             .fn()
             .mockRejectedValue(new BachsApiError('Invalid API key', 'UNAUTHORIZED', 401)),
         },
-        monnify: {
+        nomba: {
           isConfigured: jest.fn().mockReturnValue(true),
           listBanks: jest.fn(),
           lookupBankAccount: jest.fn().mockResolvedValue({
@@ -187,7 +179,7 @@ describe('NigerianBankService', () => {
       const result = await service.lookupBankAccount('0123456789', '101');
 
       expect(result.accountName).toBe('ADA OKAFOR');
-      expect(monnify.lookupBankAccount).toHaveBeenCalled();
+      expect(nomba.lookupBankAccount).toHaveBeenCalled();
     });
 
     it('rejects account numbers that are not 10 digits before calling any provider', async () => {

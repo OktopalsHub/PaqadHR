@@ -101,12 +101,18 @@ export class SetPrimaryPaymentMethodDto {
 }
 
 export class VerifyPaymentMethodDto {
-  @ApiProperty({ description: 'Verification decision', enum: PaymentMethodStatus })
+  @ApiProperty({
+    description: 'Verification decision',
+    enum: PaymentMethodStatus,
+  })
   @IsNotEmpty({ message: 'Status is required' })
   @IsEnum(PaymentMethodStatus)
   status: PaymentMethodStatus;
 
-  @ApiProperty({ description: 'Optional notes (required when rejecting)', required: false })
+  @ApiProperty({
+    description: 'Optional notes (required when rejecting)',
+    required: false,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -125,7 +131,10 @@ export class SwitchPaymentTypeDto {
 }
 
 export class BankLookupDto {
-  @ApiProperty({ description: '10-digit account number', example: '0123456789' })
+  @ApiProperty({
+    description: '10-digit account number',
+    example: '0123456789',
+  })
   @IsString()
   accountNumber!: string;
   @ApiProperty({ description: 'Bank code', example: '058' })

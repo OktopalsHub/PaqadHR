@@ -47,7 +47,10 @@ export class RewardsCatalogSyncService {
     if (!options?.force && current.length > 0) return current;
     if (!this.tremendousApi.isConfigured()) return current;
     const products = await this.buildTremendousProductRecords(tenantId, settings);
-    row.settings = { ...row.settings, rewards: { ...settings, tremendousProducts: products } };
+    row.settings = {
+      ...row.settings,
+      rewards: { ...settings, tremendousProducts: products },
+    };
     await this.tenantSettingsRepo.save(row);
     return products;
   }
@@ -136,7 +139,11 @@ export class RewardsCatalogSyncService {
     maxDenomination: number | null;
   } {
     if (!skus?.length)
-      return { fixedDenominations: [], minDenomination: null, maxDenomination: null };
+      return {
+        fixedDenominations: [],
+        minDenomination: null,
+        maxDenomination: null,
+      };
     const fixed = skus
       .filter((s) => s.min === s.max)
       .map((s) => s.min)

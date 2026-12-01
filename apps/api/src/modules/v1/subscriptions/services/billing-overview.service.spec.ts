@@ -124,7 +124,14 @@ describe('BillingOverviewService provider reads', () => {
       externalSubscriptionId: 'sub_38ffe427df864bcdae4b',
       nextBillingDate: new Date('2026-09-12T00:00:00.000Z'),
       currentPeriodEnd: new Date('2026-09-12T00:00:00.000Z'),
-      billingHistory: [{ date: new Date(), amount: 49, currency: 'USD', status: 'paid' as const }],
+      billingHistory: [
+        {
+          date: new Date(),
+          amount: 49,
+          currency: 'USD',
+          status: 'paid' as const,
+        },
+      ],
     });
     repos.tenantMemberRepo.count.mockResolvedValue(1);
 

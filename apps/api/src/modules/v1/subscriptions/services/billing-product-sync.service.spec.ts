@@ -11,8 +11,14 @@ describe('BachsProductSyncService currency_options', () => {
   const service = new BachsProductSyncService(priceRepo as never);
 
   it('buildBachsCurrencyOptions maps sibling plan_prices row', () => {
-    const usdRow = { monthlyPrice: 99, regionalConfig: null } as unknown as PlanPrice;
-    const ngnRow = { monthlyPrice: 75000, regionalConfig: null } as unknown as PlanPrice;
+    const usdRow = {
+      monthlyPrice: 99,
+      regionalConfig: null,
+    } as unknown as PlanPrice;
+    const ngnRow = {
+      monthlyPrice: 75000,
+      regionalConfig: null,
+    } as unknown as PlanPrice;
     const bySlugCurrency = new Map([
       ['scale:USD', usdRow],
       ['scale:NGN', ngnRow],

@@ -51,7 +51,7 @@ We may share relevant data with:
 
 - **The organisation you belong to:** administrators and authorised users may access information according to their organisation's configuration and permissions.
 - **Service providers:** providers supporting hosting, storage, authentication, communications, diagnostics, security, and service operation, where used.
-- **Payment and payout providers:** providers such as Bachs, Nomba, Monnify, Fincra, or Noah may process relevant payment or payout data when the organisation has enabled a feature that uses them. The provider and data involved depend on the configuration and transaction.
+- **Payment and payout providers:** providers such as Bachs, Nomba, or Bridge may process relevant payment or payout data when the organisation has enabled a feature that uses them. The provider and data involved depend on the configuration and transaction.
 - **Integrations you enable:** third-party services selected by an organisation or user.
 - **Authorities or other parties where required:** where disclosure is required by law, necessary to protect rights or safety, or connected to a legal claim or business transfer.
 

@@ -63,7 +63,10 @@ export class PaginationUtil {
     return getPaginationSummary(result.data, result.total, options, name);
   }
 
-  static parsePaginationOptions(query: object): { page: number; limit: number } {
+  static parsePaginationOptions(query: object): {
+    page: number;
+    limit: number;
+  } {
     const q = query as Record<string, unknown>;
     const page = parseInt(String(q.page ?? ''), 10) || 1;
     const limit = normalizePaginationLimit(q.limit as string | number | undefined);

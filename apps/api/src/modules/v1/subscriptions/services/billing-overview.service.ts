@@ -30,7 +30,10 @@ export class BillingOverviewService {
 
   async getBillingOverview(tenantId: string, canManageBilling: boolean, userId?: string | null) {
     const [tenant, billingStatus, seatCount, rawSubscription, tenantSettings] = await Promise.all([
-      this.tenantRepo.findOne({ where: { id: tenantId }, relations: { createdBy: true } }),
+      this.tenantRepo.findOne({
+        where: { id: tenantId },
+        relations: { createdBy: true },
+      }),
       this.subscriptionsService.getBillingStatus(tenantId),
       this.seatPricing.getTenantSeatCount(tenantId),
       this.subscriptionsService.getTenantSubscription(tenantId),

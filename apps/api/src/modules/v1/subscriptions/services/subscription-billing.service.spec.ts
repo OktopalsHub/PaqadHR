@@ -26,7 +26,10 @@ function createFacade() {
     ensureConfigured: jest.fn(),
     getProviderForCountry: jest.fn(() => nombaProvider),
   };
-  const subscriptionRepo = { save: jest.fn(async (s) => s), findOne: jest.fn() };
+  const subscriptionRepo = {
+    save: jest.fn(async (s) => s),
+    findOne: jest.fn(),
+  };
   const subscriptionsService = { getTenantSubscription: jest.fn() };
 
   const collaborators = {
@@ -34,7 +37,6 @@ function createFacade() {
       handleNombaWebhook: jest.fn(),
       processNombaPayload: jest.fn(),
       processBachsPayload: jest.fn(),
-      processMonnifyPayload: jest.fn(),
     },
     renewalProcessor: {
       processDueRenewals: jest.fn(),
@@ -66,7 +68,13 @@ function createFacade() {
     billingProviderFactory as never,
   );
 
-  return { service, collaborators, subscriptionsService, subscriptionRepo, billingProviderFactory };
+  return {
+    service,
+    collaborators,
+    subscriptionsService,
+    subscriptionRepo,
+    billingProviderFactory,
+  };
 }
 
 describe('SubscriptionBillingService cancellation lifecycle', () => {
@@ -160,7 +168,9 @@ describe('SubscriptionBillingService delegation', () => {
       skipped: 0,
       suspended: 0,
     });
-    collaborators.overviewService.getBillingOverview.mockResolvedValue({ ownerEmail: null });
+    collaborators.overviewService.getBillingOverview.mockResolvedValue({
+      ownerEmail: null,
+    });
     collaborators.seatPricing.getTenantSeatCount.mockResolvedValue(3);
 
     await service.processDueRenewals();
@@ -179,16 +189,17 @@ describe('SubscriptionBillingService delegation', () => {
 
   it('routes provider webhooks through the dispatcher with the right provider', async () => {
     const { service, collaborators } = createFacade();
-    collaborators.webhookDispatcher.processBachsPayload.mockResolvedValue({ received: true });
-    collaborators.webhookDispatcher.processMonnifyPayload.mockResolvedValue({ received: true });
-    collaborators.webhookDispatcher.processNombaPayload.mockResolvedValue({ received: true });
+    collaborators.webhookDispatcher.processBachsPayload.mockResolvedValue({
+      received: true,
+    });
+    collaborators.webhookDispatcher.processNombaPayload.mockResolvedValue({
+      received: true,
+    });
 
     await service.processBachsPayload({});
-    await service.processMonnifyPayload({});
     await service.processNombaPayload({});
 
     expect(collaborators.webhookDispatcher.processBachsPayload).toHaveBeenCalledWith({});
-    expect(collaborators.webhookDispatcher.processMonnifyPayload).toHaveBeenCalledWith({});
     expect(collaborators.webhookDispatcher.processNombaPayload).toHaveBeenCalledWith({});
   });
 });

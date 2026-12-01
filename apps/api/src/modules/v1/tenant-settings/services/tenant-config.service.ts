@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { normalizeFiatCurrencies } from 'src/common/constants/supported-fiat-currencies.constant';
 import {
   getSupportedPaymentCurrencies,
-  NOAH_FIAT_CURRENCIES,
+  INTL_FIAT_CURRENCIES,
   NOMBA_FIAT_CURRENCIES,
 } from 'src/common/constants/supported-payment-currencies.constant';
 import type { PointsSettings } from 'src/common/interfaces/points-settings.interface';
@@ -149,7 +149,7 @@ export class TenantConfigService {
   }
 
   getGloballySupportedFiatCurrencies(): readonly string[] {
-    return [...NOMBA_FIAT_CURRENCIES, ...NOAH_FIAT_CURRENCIES];
+    return [...NOMBA_FIAT_CURRENCIES, ...INTL_FIAT_CURRENCIES];
   }
 
   async getTenantConfig(tenantId: string): Promise<{

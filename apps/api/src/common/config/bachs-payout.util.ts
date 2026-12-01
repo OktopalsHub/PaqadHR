@@ -64,7 +64,7 @@ export function parseBachsUkIban(
 /**
  * Map a Paqad crypto network label to a Bachs crypto destination currency.
  * Bachs delivers USDT on TRC20/BEP20/ERC20/SOL and USDC on BEP20/ERC20/SOL/BASE.
- * Other networks must stay on Noah/Fincra so funds are never sent to a wallet on the wrong chain.
+ * Other networks are rejected so funds are never sent to a wallet on the wrong chain.
  *
  * Pass `asset` whenever the caller knows which stablecoin the employee is being paid in.
  * Without it a bare network silently picks a default asset, so `USDT` on Base becomes

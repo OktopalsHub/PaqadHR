@@ -7,7 +7,8 @@ import { PaymentMethod } from '../entities/payment-method.entity';
 @Injectable()
 export class PaymentMethodRepository extends Repository<PaymentMethod> {
   constructor(
-    @InjectRepository(PaymentMethod) readonly paymentMethodRepository: Repository<PaymentMethod>,
+    @InjectRepository(PaymentMethod)
+    readonly paymentMethodRepository: Repository<PaymentMethod>,
   ) {
     super(
       paymentMethodRepository.target,

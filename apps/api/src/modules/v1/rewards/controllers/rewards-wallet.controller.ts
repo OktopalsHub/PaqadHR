@@ -52,7 +52,6 @@ async function withWalletResponse(
     feePercentage: fees.feePercentage,
     flatFee: fees.flatFee,
     checkoutLive,
-    savedCardTopupSupported: checkoutProvider !== PaymentProvider.FINCRA,
     /** @deprecated use checkoutLive */
     nombaLive: isNombaLive(),
   };

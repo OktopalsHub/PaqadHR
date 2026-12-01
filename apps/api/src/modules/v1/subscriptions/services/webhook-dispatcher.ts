@@ -50,7 +50,9 @@ export class WebhookDispatcher {
 
     const tenantId = this.eventResolver.resolveWebhookTenantId(event);
     if (tenantId && isValidUuid(tenantId) && !subscription) {
-      subscription = await this.subscriptionRepo.findOne({ where: { tenantId } });
+      subscription = await this.subscriptionRepo.findOne({
+        where: { tenantId },
+      });
     }
     if (
       tenantId &&
@@ -114,12 +116,14 @@ export class WebhookDispatcher {
   processBachsPayload(payload: unknown) {
     return this.processBillingPayload(payload, BillingProvider.BACHS);
   }
-  processMonnifyPayload(payload: unknown) {
-    return this.processBillingPayload(payload, BillingProvider.MONNIFY);
-  }
 
   private async processPaymentFailed(
-    payment: { eventId: string; tenantId: string; billingType?: string; reference?: string },
+    payment: {
+      eventId: string;
+      tenantId: string;
+      billingType?: string;
+      reference?: string;
+    },
     provider: BillingProvider = BillingProvider.NOMBA,
   ): Promise<void> {
     if (
@@ -176,7 +180,9 @@ export class WebhookDispatcher {
     provider: BillingProvider,
   ): Promise<void> {
     if (await this.billingEventStore.hasProcessedEvent(event.eventId, provider)) return;
-    const sub = await this.subscriptionRepo.findOne({ where: { tenantId: event.tenantId } });
+    const sub = await this.subscriptionRepo.findOne({
+      where: { tenantId: event.tenantId },
+    });
     if (!sub) return;
     if (
       sub.billingProvider !== provider &&
@@ -207,7 +213,10 @@ export class WebhookDispatcher {
     await this.billingEventStore.recordBillingEvent(
       event.eventId,
       'subscription_created',
-      { tenantId: event.tenantId, externalSubscriptionId: event.externalSubscriptionId },
+      {
+        tenantId: event.tenantId,
+        externalSubscriptionId: event.externalSubscriptionId,
+      },
       provider,
     );
     if (hasPlan && providerSaysPaid && sub.status === SubscriptionStatus.ACTIVE)
@@ -223,7 +232,9 @@ export class WebhookDispatcher {
     if (await this.billingEventStore.hasProcessedEvent(event.eventId, provider)) return;
     let sub =
       event.tenantId && isValidUuid(event.tenantId)
-        ? await this.subscriptionRepo.findOne({ where: { tenantId: event.tenantId } })
+        ? await this.subscriptionRepo.findOne({
+            where: { tenantId: event.tenantId },
+          })
         : null;
     if (!sub && event.externalSubscriptionId?.trim()) {
       const whereClause: { externalSubscriptionId: string; tenantId?: string } = {
@@ -242,7 +253,10 @@ export class WebhookDispatcher {
     await this.billingEventStore.recordBillingEvent(
       event.eventId,
       'subscription_cancelled',
-      { tenantId: sub.tenantId, externalSubscriptionId: event.externalSubscriptionId },
+      {
+        tenantId: sub.tenantId,
+        externalSubscriptionId: event.externalSubscriptionId,
+      },
       provider,
     );
   }

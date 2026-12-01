@@ -29,10 +29,6 @@ export interface CheckoutVerificationResult {
   amount?: number;
   /** Provider-reported settlement currency when the adapter can verify it. */
   currency?: string;
-  cardToken?: string;
-  customerEmail?: string;
-  cardLastFour?: string;
-  cardBrand?: string;
   metaData?: Record<string, unknown>;
 }
 

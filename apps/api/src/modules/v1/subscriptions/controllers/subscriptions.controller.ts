@@ -41,7 +41,9 @@ export class SubscriptionsController {
   @Post('tenant/:tenantId/start-trial')
   @UseGuards(TenantMemberGuard, TenantRoleGuard)
   @Roles(TenantMemberRole.OWNER, TenantMemberRole.ADMIN)
-  @ApiOperation({ summary: 'Start or update a 14-day workspace trial on the selected plan' })
+  @ApiOperation({
+    summary: 'Start or update a 14-day workspace trial on the selected plan',
+  })
   startTrial(
     @Param('tenantId') tenantId: string,
     @Body() dto: StartTrialDto,

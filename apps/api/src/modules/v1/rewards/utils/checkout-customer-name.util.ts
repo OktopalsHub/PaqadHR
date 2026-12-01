@@ -1,4 +1,4 @@
-/** Build a Fincra-safe customer.full name (needs at least two words). */
+/** Build a two-word customer.full name (needs at least two words). */
 export function resolveCheckoutCustomerFullName(
   tenantName: string | null | undefined,
   customerEmail: string,

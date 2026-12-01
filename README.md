@@ -24,7 +24,6 @@ flowchart LR
     DB[("PostgreSQL")]
     Nomba["Nomba (NGN payouts, billing)"]
     Reloadly["Reloadly (international rewards)"]
-    Noah["Noah (USD/crypto payouts)"]
     Slack["Slack (shoutouts)"]
     Google["Google OAuth"]
     Email["ZeptoMail (emails)"]
@@ -34,21 +33,18 @@ flowchart LR
     API --> DB
     API --> Nomba
     API --> Reloadly
-    API --> Noah
     API --> Slack
     API --> Google
     API --> Email
     API --> S3
     Nomba -->|"webhooks"| API
     Reloadly -->|"webhooks"| API
-    Noah -->|"webhooks"| API
 
     style Web fill:#1e1b4b,stroke:#6366f1,stroke-width:2px,color:#fff
     style API fill:#2e1065,stroke:#8b5cf6,stroke-width:2px,color:#fff
     style DB fill:#0f172a,stroke:#3b82f6,stroke-width:2px,color:#fff
     style Nomba fill:#451a03,stroke:#f59e0b,stroke-width:2px,color:#fff
     style Reloadly fill:#022c22,stroke:#10b981,stroke-width:2px,color:#fff
-    style Noah fill:#4c0519,stroke:#ef4444,stroke-width:2px,color:#fff
     style Slack fill:#1e3a5f,stroke:#4a90d9,stroke-width:2px,color:#fff
     style Google fill:#1e1e24,stroke:#4285F4,stroke-width:2px,color:#fff
     style Email fill:#1e1e24,stroke:#EA4335,stroke-width:2px,color:#fff
@@ -90,7 +86,7 @@ flowchart LR
 
 ### Payroll processing with manual and gateway disbursement
 
-Create payroll runs, calculate salaries, approve, and pay out. Supports manual disbursement (mark as paid offline) and gateway disbursement through Nomba (NGN) or Noah (USD/crypto). Webhooks update payment status automatically.
+Create payroll runs, calculate salaries, approve, and pay out. Supports manual disbursement (mark as paid offline) and gateway disbursement through Nomba (NGN) or Bridge (USD/EUR/GBP and stablecoins). Webhooks update payment status automatically.
 
 ```mermaid
 sequenceDiagram
@@ -179,7 +175,7 @@ sequenceDiagram
 | [ZeptoMail](https://www.zoho.com/zeptomail/) | Email delivery |
 | [Nomba](https://nomba.com/) | NGN payments and billing |
 | [Reloadly](https://www.reloadly.com/) | International gift cards and top-ups |
-| [Noah](https://noah.com/) | USD/crypto payouts |
+| [Bridge](https://www.bridge.xyz/) | USD/EUR/GBP and stablecoin payroll |
 
 ---
 

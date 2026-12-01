@@ -6,12 +6,16 @@ import { WalletTopupDto } from './wallet-topup.dto';
 
 describe('WalletTopupDto', () => {
   it('accepts amounts up to the configured max', () => {
-    const dto = Object.assign(new WalletTopupDto(), { amount: WALLET_TOPUP_MAX_AMOUNT });
+    const dto = Object.assign(new WalletTopupDto(), {
+      amount: WALLET_TOPUP_MAX_AMOUNT,
+    });
     expect(validateSync(dto)).toHaveLength(0);
   });
 
   it('rejects amounts above the configured max', () => {
-    const dto = Object.assign(new WalletTopupDto(), { amount: WALLET_TOPUP_MAX_AMOUNT + 1 });
+    const dto = Object.assign(new WalletTopupDto(), {
+      amount: WALLET_TOPUP_MAX_AMOUNT + 1,
+    });
     expect(validateSync(dto).some((e) => e.property === 'amount')).toBe(true);
   });
 });

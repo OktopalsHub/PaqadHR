@@ -30,9 +30,9 @@ function createProcessor() {
   };
   const plansService = { getPlanPriceById: jest.fn() };
   const tenantSettingsService = {
-    getTenantSettings: jest
-      .fn()
-      .mockResolvedValue({ settings: { billing: { contactEmail: 'billing@example.com' } } }),
+    getTenantSettings: jest.fn().mockResolvedValue({
+      settings: { billing: { contactEmail: 'billing@example.com' } },
+    }),
   };
   const paymentVerifier = {
     verifyTransaction: jest.fn(),
@@ -77,13 +77,17 @@ const dueQueryBuilder = (subs: unknown[]) => ({
 
 /** Spy on a private collaborator method without widening its declared type to `never`. */
 function privateSpy(target: object, method: string): jest.Mock {
-  const holder = target as unknown as { [key: string]: (...args: unknown[]) => unknown };
+  const holder = target as unknown as {
+    [key: string]: (...args: unknown[]) => unknown;
+  };
   return jest.spyOn(holder, method as keyof typeof holder) as unknown as jest.Mock;
 }
 
 async function chargeRenewal(processor: object, subscription: unknown): Promise<string> {
   return (
-    processor as unknown as { chargeSubscriptionRenewal: (s: unknown) => Promise<string> }
+    processor as unknown as {
+      chargeSubscriptionRenewal: (s: unknown) => Promise<string>;
+    }
   ).chargeSubscriptionRenewal(subscription);
 }
 
@@ -230,12 +234,18 @@ describe('RenewalProcessor.chargeSubscriptionRenewal', () => {
     const { processor, renewalSuccess, providers, plansService, paymentVerifier } =
       createProcessor();
     plansService.getPlanPriceById.mockResolvedValue(buildPlanPrice());
-    paymentVerifier.verifyPaymentReference.mockResolvedValue({ status: 'success', amount: 100 });
+    paymentVerifier.verifyPaymentReference.mockResolvedValue({
+      status: 'success',
+      amount: 100,
+    });
     paymentVerifier.requiresProviderVerification.mockReturnValue(false);
 
     await chargeRenewal(
       processor,
-      dueSubscription({ status: SubscriptionStatus.PAST_DUE, dunningAttemptCount: 1 }),
+      dueSubscription({
+        status: SubscriptionStatus.PAST_DUE,
+        dunningAttemptCount: 1,
+      }),
     );
 
     expect(renewalSuccess.claimRenewalPeriod).toHaveBeenCalledWith(
@@ -264,7 +274,7 @@ describe('RenewalProcessor.buildNombaRenewalOrderReference', () => {
 
 describe('RenewalLifecycleService.lapseStaleSubscriptions', () => {
   // RenewalProcessor.lapseStaleSubscriptions is a pass-through to this service.
-  it('lapses stale Bachs and Monnify subscriptions past grace', async () => {
+  it('lapses stale Bachs subscriptions past grace', async () => {
     const repos = buildRepositoryDoubles();
     const lifecycle = new RenewalLifecycleService(
       repos.subscriptionRepo as never,
@@ -281,18 +291,12 @@ describe('RenewalLifecycleService.lapseStaleSubscriptions', () => {
       externalSubscriptionId: 'ba_1',
       nextBillingDate: staleDate,
     };
-    const monnifySub = {
-      id: 'mon-1',
-      tenantId: 't2',
-      billingProvider: BillingProvider.MONNIFY,
-      status: SubscriptionStatus.ACTIVE,
-      nextBillingDate: staleDate,
-    };
-    repos.subscriptionRepo.find.mockResolvedValue([bachsSub, monnifySub]);
+    repos.subscriptionRepo.find.mockResolvedValue([bachsSub]);
 
-    await expect(lifecycle.lapseStaleSubscriptions()).resolves.toEqual({ lapsed: 2 });
+    await expect(lifecycle.lapseStaleSubscriptions()).resolves.toEqual({
+      lapsed: 1,
+    });
     expect(bachsSub.status).toBe(SubscriptionStatus.PAST_DUE);
-    expect(monnifySub.status).toBe(SubscriptionStatus.PAST_DUE);
   });
 });
 
@@ -300,7 +304,9 @@ describe('RenewalSuccessApplicator.applyRenewalSuccess', () => {
   // The applicator owns the post-renewal write; RenewalProcessor only delegates to it.
   function createApplicator() {
     const repos = buildRepositoryDoubles();
-    const plansService = { getPlanPriceById: jest.fn().mockResolvedValue(buildPlanPrice()) };
+    const plansService = {
+      getPlanPriceById: jest.fn().mockResolvedValue(buildPlanPrice()),
+    };
     const seatPricing = { getTenantSeatCount: jest.fn().mockResolvedValue(1) };
     const renewalLifecycle = { resetDunningFields: jest.fn() };
     const billingEventStore = { hasProcessedEvent: jest.fn() };
@@ -389,7 +395,9 @@ describe('RenewalSuccessApplicator.applyRenewalSuccess', () => {
   it('does not renew before the billing date is due', async () => {
     const { applicator, repos } = createApplicator();
     repos.subscriptionRepo.findOne.mockResolvedValue(
-      dueSubscription({ nextBillingDate: new Date(Date.now() + 30 * 86_400_000) }),
+      dueSubscription({
+        nextBillingDate: new Date(Date.now() + 30 * 86_400_000),
+      }),
     );
 
     await applicator.applyRenewalSuccess(TENANT_ID, renewalPayment());

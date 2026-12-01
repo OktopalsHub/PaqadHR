@@ -1,10 +1,6 @@
-import * as fincraConfig from 'src/common/config/fincra.config';
-import * as monnifyConfig from 'src/common/config/monnify.config';
 import * as nombaConfig from 'src/common/config/nomba.config';
 import { PaymentProvider } from 'src/common/enums/payment-provider.enum';
 import { BachsApiService } from 'src/common/services/bachs-api.service';
-import { MonnifyApiService } from 'src/common/services/monnify-api.service';
-import { NoahApiService } from 'src/common/services/noah-api.service';
 import { PaymentProviderFactoryService } from 'src/common/services/payment-provider-factory.service';
 
 import { NombaApiService } from '../../subscriptions/services/nomba-api.service';
@@ -88,7 +84,11 @@ describe('TenantWalletService', () => {
       transaction: jest.fn(async (fn: (mgr: typeof manager) => unknown) => fn(manager)),
     };
 
-    const tenantRecord = { id: tenantId, countryCode: 'NG', preferredCurrency: 'NGN' };
+    const tenantRecord = {
+      id: tenantId,
+      countryCode: 'NG',
+      preferredCurrency: 'NGN',
+    };
     const tenantsService = {
       findOne: jest.fn().mockResolvedValue(tenantRecord),
       getTenant: jest.fn().mockResolvedValue(tenantRecord),
@@ -105,7 +105,9 @@ describe('TenantWalletService', () => {
 
   describe('debit', () => {
     it('throws member message when balance is insufficient', async () => {
-      const { walletService, manager } = createWalletService({ debitUpdateAffected: 0 });
+      const { walletService, manager } = createWalletService({
+        debitUpdateAffected: 0,
+      });
 
       await expect(
         walletService.debit(tenantId, 100, 'ref-1', 'test', actorMemberId, manager as any),
@@ -213,33 +215,6 @@ describe('TenantWalletService', () => {
       expect(walletRepo.save).toHaveBeenCalled();
     });
   });
-
-  describe('updateAutoTopupConfig', () => {
-    it('rejects enabling auto-topup when wallet provider is Fincra', async () => {
-      const originalWalletPref = process.env.NG_REWARDS_DEPOSIT_PROVIDER;
-      process.env.NG_REWARDS_DEPOSIT_PROVIDER = 'fincra';
-      // Provider fallback depends on which gateways have credentials in the machine's env.
-      const spies = [
-        jest.spyOn(fincraConfig, 'isFincraConfigured').mockReturnValue(true),
-        jest.spyOn(nombaConfig, 'isNombaConfigured').mockReturnValue(false),
-        jest.spyOn(monnifyConfig, 'isMonnifyConfigured').mockReturnValue(false),
-      ];
-
-      try {
-        const { walletService } = createWalletService();
-        await expect(
-          walletService.updateAutoTopupConfig(tenantId, true, 1000, 5000, actorMemberId),
-        ).rejects.toThrow(WALLET_SAVED_CARD_UNSUPPORTED);
-      } finally {
-        for (const spy of spies) spy.mockRestore();
-        if (originalWalletPref === undefined) {
-          delete process.env.NG_REWARDS_DEPOSIT_PROVIDER;
-        } else {
-          process.env.NG_REWARDS_DEPOSIT_PROVIDER = originalWalletPref;
-        }
-      }
-    });
-  });
 });
 
 describe('TenantWalletTopupService', () => {
@@ -297,8 +272,6 @@ describe('TenantWalletTopupService', () => {
     wallet?: Record<string, unknown>;
     nombaCharge?: jest.Mock;
     nombaVerify?: jest.Mock;
-    monnifyVerify?: jest.Mock;
-    monnifyCharge?: jest.Mock;
     bachsFindPayment?: jest.Mock;
     paymentMethodId?: string | null;
     usageMetrics?: Record<string, unknown>;
@@ -389,16 +362,6 @@ describe('TenantWalletTopupService', () => {
       }),
     };
 
-    const noahApi = {
-      isConfigured: jest.fn().mockReturnValue(true),
-      createPayinCheckout: jest.fn().mockResolvedValue({
-        checkoutLink: 'https://checkout.noah.com/test',
-        orderReference: 'nw_wallet-topup-ref',
-      }),
-      verifyTransaction: jest.fn().mockResolvedValue({ status: 'success', amount: 5000 }),
-      chargeSavedPaymentMethod: jest.fn().mockResolvedValue({ orderReference: 'nw_charge_1' }),
-    };
-
     const emailService = { sendEmail: jest.fn().mockResolvedValue(undefined) };
     const tenantRepository = {
       findOne: jest.fn().mockResolvedValue({
@@ -413,17 +376,6 @@ describe('TenantWalletTopupService', () => {
     const walletService = {
       ensureWallet: jest.fn().mockResolvedValue(wallet),
       credit: jest.fn().mockResolvedValue(wallet),
-    };
-
-    const monnifyApi = {
-      isConfigured: jest.fn().mockReturnValue(true),
-      initializeTransaction: jest.fn(),
-      chargeCardToken:
-        overrides?.monnifyCharge ??
-        jest.fn().mockResolvedValue({ paymentReference: 'wm_charge_1', paid: true, amount: 5000 }),
-      verifyTransaction:
-        overrides?.monnifyVerify ??
-        jest.fn().mockResolvedValue({ paid: true, amount: 2500, currency: 'NGN' }),
     };
 
     const bachsApi = {
@@ -475,30 +427,6 @@ describe('TenantWalletTopupService', () => {
       }),
     };
 
-    const monnifyAdapter = {
-      provider: PaymentProvider.MONNIFY,
-      isConfigured: () => true,
-      createCheckout: jest.fn(),
-      verifyCheckout: jest.fn(async (input: { orderReference: string }) => {
-        const v = (await monnifyApi.verifyTransaction(input.orderReference)) as {
-          paid?: boolean;
-          amount?: number;
-          cardToken?: string;
-          customerEmail?: string;
-          cardLastFour?: string;
-          cardBrand?: string;
-        };
-        return {
-          status: v.paid ? 'success' : 'failed',
-          amount: v.amount,
-          cardToken: v.cardToken,
-          customerEmail: v.customerEmail,
-          cardLastFour: v.cardLastFour,
-          cardBrand: v.cardBrand,
-        };
-      }),
-    };
-
     const bachsAdapter = {
       provider: PaymentProvider.BACHS,
       isConfigured: () => true,
@@ -543,7 +471,6 @@ describe('TenantWalletTopupService', () => {
     const factory = {
       resolveCheckoutAdapter: jest.fn((provider: PaymentProvider) => {
         if (provider === PaymentProvider.BACHS) return bachsAdapter;
-        if (provider === PaymentProvider.MONNIFY) return monnifyAdapter;
         return nombaAdapter;
       }),
     };
@@ -560,8 +487,6 @@ describe('TenantWalletTopupService', () => {
     const savedCardCharge = new SavedCardChargeService(
       walletService as unknown as TenantWalletService,
       nombaApi as unknown as NombaApiService,
-      monnifyApi as unknown as MonnifyApiService,
-      noahApi as unknown as NoahApiService,
       bachsApi as unknown as BachsApiService,
     );
 
@@ -584,8 +509,6 @@ describe('TenantWalletTopupService', () => {
       savedCardCharge,
       txRepo,
       nombaApi,
-      noahApi,
-      monnifyApi,
       bachsApi,
       emailService,
       manager,
@@ -754,7 +677,10 @@ describe('TenantWalletTopupService', () => {
 
     it('is idempotent when reference already exists', async () => {
       const { topupService, walletService, nombaApi, txRepo } = createTopupService();
-      txRepo.findOne.mockResolvedValue({ id: 'tx-1', reference: walletTopupRef });
+      txRepo.findOne.mockResolvedValue({
+        id: 'tx-1',
+        reference: walletTopupRef,
+      });
 
       const result = await topupService.completeCheckoutTopup({
         tenantId,
@@ -792,55 +718,13 @@ describe('TenantWalletTopupService', () => {
         amount: 2500,
       });
 
-      expect(result).toEqual({ received: true, credited: false, retryable: true });
+      expect(result).toEqual({
+        received: true,
+        credited: false,
+        retryable: true,
+      });
       expect(nombaApi.verifyTransaction).toHaveBeenCalledWith(walletTopupRef);
       expect(walletService.credit).not.toHaveBeenCalled();
-    });
-
-    it('returns credited false for pending Monnify checkout', async () => {
-      const monnifyRef = `wm_${tenantId.replace(/-/g, '')}_abc123`;
-      const { topupService, walletService, monnifyApi } = createTopupService({
-        monnifyVerify: jest.fn().mockResolvedValue({ paid: false, amount: 2500, currency: 'NGN' }),
-      });
-
-      const result = await topupService.completeCheckoutTopup(
-        { tenantId, orderReference: monnifyRef, amount: 2500 },
-        PaymentProvider.MONNIFY,
-      );
-
-      expect(result).toEqual({ received: true, credited: false, retryable: true });
-      expect(monnifyApi.verifyTransaction).toHaveBeenCalledWith(monnifyRef);
-      expect(walletService.credit).not.toHaveBeenCalled();
-    });
-
-    it('persists Monnify card token after successful card wallet credit', async () => {
-      const monnifyRef = `wm_${tenantId.replace(/-/g, '')}_abc123`;
-      const { topupService, walletService, subscriptionRepo, subscription } = createTopupService({
-        monnifyVerify: jest.fn().mockResolvedValue({
-          paid: true,
-          amount: 2500,
-          currency: 'NGN',
-          cardToken: 'MNFY_STORED',
-          customerEmail: 'card@test.com',
-          cardLastFour: '4242',
-          cardBrand: 'visa',
-        }),
-      });
-
-      const result = await topupService.completeCheckoutTopup(
-        { tenantId, orderReference: monnifyRef, amount: 2500, initiatedByMemberId: actorMemberId },
-        PaymentProvider.MONNIFY,
-      );
-
-      expect(result).toEqual({ received: true, credited: true });
-      expect(walletService.credit).toHaveBeenCalled();
-      expect(subscriptionRepo.save).toHaveBeenCalled();
-      expect(subscription.usageMetrics).toEqual(
-        expect.objectContaining({
-          monnifyWalletCardToken: 'MNFY_STORED',
-          monnifyWalletCardEmail: 'card@test.com',
-        }),
-      );
     });
 
     it('credits Bachs top-up using webhook amount when payment summary omits amount', async () => {
@@ -919,7 +803,10 @@ describe('TenantWalletTopupService', () => {
           bachsPaymentMethodId: 'pm_saved_card',
         },
       });
-      bachsApi.findPaymentByReference.mockResolvedValue({ status: 'succeeded', amount: 5000 });
+      bachsApi.findPaymentByReference.mockResolvedValue({
+        status: 'succeeded',
+        amount: 5000,
+      });
 
       await topupService.manualTopup(tenantId, 5000, actorMemberId);
 
@@ -933,92 +820,24 @@ describe('TenantWalletTopupService', () => {
       expect(walletService.credit).toHaveBeenCalled();
     });
 
-    it('prefers Bachs wallet card over a stale Monnify token', async () => {
+    it('charges the saved Bachs wallet card for a manual top-up', async () => {
       process.env.NG_REWARDS_DEPOSIT_PROVIDER = 'bachs';
       process.env.BACHS_SECRET_KEY = 'sk_sandbox_test';
       process.env.BACHS_WALLET_TOPUP_PRODUCT_NGN = 'prod_ngn';
-      const { topupService, bachsApi, monnifyApi } = createTopupService({
+      const { topupService, bachsApi } = createTopupService({
         usageMetrics: {
-          monnifyWalletCardToken: 'MNFY_STALE',
           bachsCustomerId: 'cust_saved',
           bachsPaymentMethodId: 'pm_saved_card',
         },
       });
-      bachsApi.findPaymentByReference.mockResolvedValue({ status: 'succeeded', amount: 5000 });
+      bachsApi.findPaymentByReference.mockResolvedValue({
+        status: 'succeeded',
+        amount: 5000,
+      });
 
       await topupService.manualTopup(tenantId, 5000, actorMemberId);
 
       expect(bachsApi.createCharge).toHaveBeenCalled();
-      expect(monnifyApi.chargeCardToken).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('Monnify saved-card paths', () => {
-    const originalNgProvider = process.env.NG_PAYROLL_PROVIDER;
-
-    beforeEach(() => {
-      process.env.NG_PAYROLL_PROVIDER = 'monnify';
-      process.env.MONNIFY_API_KEY = 'key';
-      process.env.MONNIFY_SECRET_KEY = 'secret';
-      process.env.MONNIFY_CONTRACT_CODE = 'contract';
-    });
-
-    afterEach(() => {
-      process.env.NG_PAYROLL_PROVIDER = originalNgProvider;
-    });
-
-    it('charges Monnify card token for manual top-up when token is on file', async () => {
-      const { topupService, monnifyApi, walletService, nombaApi } = createTopupService({
-        usageMetrics: {
-          monnifyWalletCardToken: 'MNFY_TOKEN_1',
-          monnifyWalletCardEmail: 'billing@test.com',
-        },
-        monnifyVerify: jest.fn().mockResolvedValue({ paid: true, amount: 5000, currency: 'NGN' }),
-      });
-
-      await topupService.manualTopup(tenantId, 5000, actorMemberId);
-
-      expect(monnifyApi.chargeCardToken).toHaveBeenCalledWith(
-        expect.objectContaining({
-          cardToken: 'MNFY_TOKEN_1',
-          amount: 5000,
-          customerEmail: 'billing@test.com',
-        }),
-      );
-      expect(nombaApi.chargeTokenizedCard).not.toHaveBeenCalled();
-      expect(walletService.credit).toHaveBeenCalled();
-    });
-
-    it('rejects Monnify manual top-up when no card token is stored', async () => {
-      const { topupService, monnifyApi } = createTopupService({
-        paymentMethodId: 'tok-1',
-      });
-
-      await expect(topupService.manualTopup(tenantId, 5000, actorMemberId)).rejects.toThrow(
-        WALLET_NO_BILLING_CARD,
-      );
-      expect(monnifyApi.chargeCardToken).not.toHaveBeenCalled();
-    });
-
-    it('runs auto-topup via Monnify when card token is on file', async () => {
-      const { topupService, monnifyApi, nombaApi } = createTopupService({
-        wallet: {
-          autoTopupEnabled: true,
-          autoTopupThreshold: 1000,
-          autoTopupAmount: 5000,
-          balanceAmount: 500,
-        },
-        usageMetrics: {
-          monnifyWalletCardToken: 'MNFY_TOKEN_1',
-          monnifyWalletCardEmail: 'billing@test.com',
-        },
-        monnifyVerify: jest.fn().mockResolvedValue({ paid: true, amount: 5000, currency: 'NGN' }),
-      });
-
-      await topupService.maybeAutoTopupAfterDebit(tenantId, actorMemberId);
-
-      expect(monnifyApi.chargeCardToken).toHaveBeenCalled();
-      expect(nombaApi.chargeTokenizedCard).not.toHaveBeenCalled();
     });
   });
 });

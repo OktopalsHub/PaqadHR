@@ -67,7 +67,7 @@ export class NombaProvider extends BasePaymentProvider {
       if (currency !== 'NGN') {
         return {
           success: false,
-          error: `Currency ${currency} is handled by Noah, not Nomba`,
+          error: `Currency ${currency} is not supported by Nomba`,
           retryable: false,
         };
       }

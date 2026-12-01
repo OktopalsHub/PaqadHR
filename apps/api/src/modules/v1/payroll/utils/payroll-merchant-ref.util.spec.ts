@@ -8,7 +8,7 @@ const RUN_ID = '11111111-1111-4111-8111-111111111111';
 const ITEM_ID = '22222222-2222-4222-8222-222222222222';
 
 describe('payroll-merchant-ref.util', () => {
-  it('builds compact Monnify-safe refs under 64 chars', () => {
+  it('builds compact provider-safe refs under 64 chars', () => {
     const base = buildPayrollMerchantRef(RUN_ID, ITEM_ID);
     const retry = buildPayrollMerchantRef(RUN_ID, ITEM_ID, 2);
     expect(base).toBe('pi_22222222222242228222222222222222');

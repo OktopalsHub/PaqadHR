@@ -15,7 +15,12 @@ export function parseDurationToMs(raw: string | undefined | null): number | null
   if (!match) return null;
   const value = Number(match[1]);
   if (!Number.isFinite(value) || value < 1) return null;
-  const mult: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
+  const mult: Record<string, number> = {
+    s: 1000,
+    m: 60_000,
+    h: 3_600_000,
+    d: 86_400_000,
+  };
   return value * (mult[match[2]] ?? 0);
 }
 

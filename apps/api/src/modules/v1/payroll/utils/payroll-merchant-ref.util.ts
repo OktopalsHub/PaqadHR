@@ -1,7 +1,7 @@
-/** Compact Monnify-safe ref (≤64): pi_{itemUuidNoHyphens}[_r{n}] */
+/** Compact ref (≤64): pi_{itemUuidNoHyphens}[_r{n}] */
 const COMPACT_PATTERN = /^pi_([0-9a-f]{32})(?:_r(\d+))?$/i;
 
-/** Legacy long form (Nomba/Fincra/Noah still accept): payroll_{run}_{item}[_r{n}] */
+/** Legacy long form (Nomba still accepts): payroll_{run}_{item}[_r{n}] */
 const LEGACY_PATTERN = /^payroll_([0-9a-f-]{36})_([0-9a-f-]{36})(?:_r(\d+))?$/i;
 
 export const PAYROLL_MERCHANT_REF_PATTERN =
@@ -18,7 +18,7 @@ function uuidToHex32(uuid: string): string {
 
 /**
  * Build a payout customer reference.
- * Uses compact `pi_{item}` form so Monnify's 64-char reference limit is never exceeded.
+ * Uses compact `pi_{item}` form so provider reference-length limits are never exceeded.
  */
 export function buildPayrollMerchantRef(
   _payrollRunId: string,

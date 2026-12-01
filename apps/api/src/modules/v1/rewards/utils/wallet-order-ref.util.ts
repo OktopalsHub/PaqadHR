@@ -2,28 +2,17 @@ import { randomBytes } from 'node:crypto';
 
 import { PaymentProvider } from '../../../../common/enums/payment-provider.enum';
 
-export type WalletTopupOrderRefProvider =
-  | PaymentProvider.MONNIFY
-  | PaymentProvider.NOMBA
-  | PaymentProvider.NOAH
-  | PaymentProvider.BACHS
-  | PaymentProvider.FINCRA;
+export type WalletTopupOrderRefProvider = PaymentProvider.NOMBA | PaymentProvider.BACHS;
 
 const WALLET_TOPUP_ORDER_REF_PREFIX: Record<WalletTopupOrderRefProvider, string> = {
-  [PaymentProvider.MONNIFY]: 'wm',
   [PaymentProvider.NOMBA]: 'wt',
-  [PaymentProvider.NOAH]: 'nw',
   [PaymentProvider.BACHS]: 'wb',
-  [PaymentProvider.FINCRA]: 'wf',
 };
 
 /** Provider-specific merchant-reference limits (checkout DTO / gateway caps). */
 const WALLET_TOPUP_ORDER_REF_MAX_LENGTH: Record<WalletTopupOrderRefProvider, number> = {
   [PaymentProvider.NOMBA]: 50,
-  [PaymentProvider.MONNIFY]: 80,
-  [PaymentProvider.NOAH]: 80,
   [PaymentProvider.BACHS]: 80,
-  [PaymentProvider.FINCRA]: 80,
 };
 
 const TARGET_ENTROPY_BITS = 64;
@@ -69,56 +58,27 @@ function matchesWalletTopupOrderRef(
   return orderReference.startsWith(`${prefix}_${tenantKeyFromId(tenantId)}_`);
 }
 
-export function isMonnifyWalletTopupOrderRef(orderReference: string, tenantId: string): boolean {
-  return matchesWalletTopupOrderRef(orderReference, tenantId, PaymentProvider.MONNIFY);
-}
-
 export function isNombaWalletTopupOrderRef(orderReference: string, tenantId: string): boolean {
   return matchesWalletTopupOrderRef(orderReference, tenantId, PaymentProvider.NOMBA);
-}
-
-export function isNoahWalletTopupOrderRef(orderReference: string, tenantId: string): boolean {
-  return matchesWalletTopupOrderRef(orderReference, tenantId, PaymentProvider.NOAH);
 }
 
 export function isBachsWalletTopupOrderRef(orderReference: string, tenantId: string): boolean {
   return matchesWalletTopupOrderRef(orderReference, tenantId, PaymentProvider.BACHS);
 }
 
-export function isFincraWalletTopupOrderRef(orderReference: string, tenantId: string): boolean {
-  return matchesWalletTopupOrderRef(orderReference, tenantId, PaymentProvider.FINCRA);
-}
-
 /** Recover tenant UUID from `{prefix}_{uuidNoHyphens}_…` when webhook meta is missing. */
 export function parseTenantIdFromWalletTopupOrderRef(orderReference: string): string | null {
-  const match = /^(wm|wt|nw|wb|wf)_([0-9a-f]{32})_/i.exec(orderReference.trim());
+  const match = /^(wt|wb)_([0-9a-f]{32})_/i.exec(orderReference.trim());
   if (!match) return null;
   return uuidFromHex32(match[2]);
 }
 
-/** Recover tenant UUID from `wm_{uuidNoHyphens}_…` when webhook meta is missing. */
-export function parseTenantIdFromMonnifyWalletTopupOrderRef(orderReference: string): string | null {
-  const match = /^wm_([0-9a-f]{32})_/i.exec(orderReference.trim());
-  if (!match) return null;
-  return uuidFromHex32(match[1]);
-}
-
-/** Recover tenant UUID from `wf_{uuidNoHyphens}_…` when webhook meta is missing. */
-export function parseTenantIdFromFincraWalletTopupOrderRef(orderReference: string): string | null {
-  const match = /^wf_([0-9a-f]{32})_/i.exec(orderReference.trim());
-  if (!match) return null;
-  return uuidFromHex32(match[1]);
-}
-
-/** Infer checkout rail from our order-reference prefix (wm_/wt_/nw_/wb_/wf_). */
+/** Infer checkout rail from our order-reference prefix (wt_/wb_). */
 export function resolveWalletTopupProviderFromOrderRef(
   orderReference: string,
   tenantId: string,
 ): WalletTopupOrderRefProvider | null {
-  if (isMonnifyWalletTopupOrderRef(orderReference, tenantId)) return PaymentProvider.MONNIFY;
   if (isNombaWalletTopupOrderRef(orderReference, tenantId)) return PaymentProvider.NOMBA;
-  if (isNoahWalletTopupOrderRef(orderReference, tenantId)) return PaymentProvider.NOAH;
   if (isBachsWalletTopupOrderRef(orderReference, tenantId)) return PaymentProvider.BACHS;
-  if (isFincraWalletTopupOrderRef(orderReference, tenantId)) return PaymentProvider.FINCRA;
   return null;
 }
