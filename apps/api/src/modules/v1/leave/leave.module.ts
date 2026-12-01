@@ -13,6 +13,7 @@ import { LeaveRepository } from './leave.repository';
 import { LeaveService } from './leave.service';
 import { LeaveApprovalService } from './services/leave-approval.service';
 import { LeaveBalanceUpdateService } from './services/leave-balance-update.service';
+import { LeaveDashboardService } from './services/leave-dashboard.service';
 import { LeaveRequestService } from './services/leave-request.service';
 
 @Module({
@@ -30,6 +31,7 @@ import { LeaveRequestService } from './services/leave-request.service';
     LeaveService,
     LeaveRequestService,
     LeaveApprovalService,
+    LeaveDashboardService,
     LeaveBalanceUpdateService,
     LeaveRepository,
   ],
