@@ -3,13 +3,25 @@ import { NombaBillApiService } from 'src/common/services/nomba-bill-api.service'
 import { TremendousApiService } from 'src/common/services/tremendous-api.service';
 import { DataSource, In } from 'typeorm';
 
-import { RewardRedemption } from '../entities/reward-redemption.entity';
+import { RewardRedemption, type VoucherInfo } from '../entities/reward-redemption.entity';
 import { RewardsCatalogService } from './rewards-catalog.service';
 import { type ClaimInput, RewardsClaimService } from './rewards-claim.service';
 import { RewardsTaskService } from './rewards-task.service';
 
 export type { CatalogItem } from './rewards-catalog.service';
 export type { ClaimInput } from './rewards-claim.service';
+
+const SEAL_BATCH_SIZE = 10;
+
+/** Older rows copied the prepaid token into the free-text instructions; drop it when sealing. */
+function scrubSecretsFromInstructions(voucher: VoucherInfo | null | undefined) {
+  if (!voucher?.instructions) return voucher;
+  let instructions = voucher.instructions;
+  for (const secret of [voucher.code, voucher.pin]) {
+    if (secret) instructions = instructions.split(secret).join('[shown with this reward]');
+  }
+  return { ...voucher, instructions };
+}
 
 @Injectable()
 export class RewardsService {
@@ -66,8 +78,18 @@ export class RewardsService {
     if (legacy.length === 0) return;
     const rows = await repository.find({
       where: { id: In(legacy.map((row) => row.id)) },
+      select: { id: true, voucher: true },
     });
-    for (const row of rows) await repository.update(row.id, { voucher: row.voucher });
+    // Updating in small concurrent batches keeps a first visit from paying one round trip per row.
+    for (let start = 0; start < rows.length; start += SEAL_BATCH_SIZE) {
+      await Promise.all(
+        rows
+          .slice(start, start + SEAL_BATCH_SIZE)
+          .map((row) =>
+            repository.update(row.id, { voucher: scrubSecretsFromInstructions(row.voucher) }),
+          ),
+      );
+    }
   }
   async getAllClaims(tenantId: string) {
     return this.dataSource.getRepository(RewardRedemption).find({

@@ -115,6 +115,8 @@ export function useEmployeeDetailForm(
         queryKey: [...queryKeys.employees.all, tenantId, 'directory'],
       }),
       queryClient.invalidateQueries({ queryKey: [...queryKeys.employees.all, tenantId] }),
+      // The session carries each viewer's direct-report count, which `reportsToId` changes.
+      queryClient.invalidateQueries({ queryKey: queryKeys.auth.session }),
     ]);
   };
 

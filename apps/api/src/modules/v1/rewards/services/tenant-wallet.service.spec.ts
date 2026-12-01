@@ -348,6 +348,9 @@ describe('TenantWalletTopupService', () => {
       }),
       manager,
       transaction: jest.fn(async (fn: (mgr: typeof manager) => Promise<unknown>) => fn(manager)),
+      query: jest.fn(async (sql: string) =>
+        sql.includes('INSERT') ? (lockAvailable ? [{ key: 'lease' }] : []) : [],
+      ),
     };
 
     const nombaApi = {
@@ -622,6 +625,18 @@ describe('TenantWalletTopupService', () => {
         '/acme/settings?tab=rewards&wallet_topup=done',
       );
     });
+
+    it.each(['GBP', 'EUR'])(
+      'explains that card top-up is unavailable for %s wallets',
+      async (walletCurrency) => {
+        const { topupService, nombaApi } = createTopupService({ walletCurrency });
+
+        await expect(
+          topupService.createTopupCheckout(tenantId, 2500, actorMemberId),
+        ).rejects.toThrow(/Bridge bank transfer/);
+        expect(nombaApi.createCheckoutOrder).not.toHaveBeenCalled();
+      },
+    );
 
     it('rejects non-positive amounts', async () => {
       const { topupService, nombaApi } = createTopupService();

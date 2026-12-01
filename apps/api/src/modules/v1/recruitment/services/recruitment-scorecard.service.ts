@@ -6,6 +6,8 @@ import { SubmitScorecardDto } from '../dto/recruitment-extras.dto';
 import { Candidate } from '../entities/candidate.entity';
 import { RecruitmentScorecard } from '../entities/recruitment-scorecard.entity';
 
+const MAX_LISTED_SCORECARDS = 100;
+
 export const SCORECARD_ATTRIBUTES = [
   'Skills',
   'Communication',
@@ -84,6 +86,7 @@ export class RecruitmentScorecardService {
         updatedAt: true,
       },
       order: { updatedAt: 'DESC' },
+      take: MAX_LISTED_SCORECARDS,
     });
     return {
       attributes: SCORECARD_ATTRIBUTES,

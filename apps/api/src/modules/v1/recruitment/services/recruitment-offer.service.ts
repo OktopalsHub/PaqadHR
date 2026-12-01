@@ -12,6 +12,9 @@ import { CreateOfferDto } from '../dto/recruitment-extras.dto';
 import { RecruitmentOffer } from '../entities/recruitment-offer.entity';
 import { CandidateService } from './candidate.service';
 import { RecruitmentCandidateMailer } from './recruitment-candidate-mailer.service';
+import { RecruitmentPipelineService } from './recruitment-pipeline.service';
+
+const MAX_LISTED_OFFERS = 100;
 
 const OFFER_COLUMNS = {
   id: true,
@@ -31,6 +34,7 @@ export class RecruitmentOfferService {
     @InjectRepository(RecruitmentOffer) private readonly offers: Repository<RecruitmentOffer>,
     private readonly candidateService: CandidateService,
     private readonly mailer: RecruitmentCandidateMailer,
+    private readonly pipeline: RecruitmentPipelineService,
   ) {}
 
   list(tenantId: string, candidateId: string) {
@@ -38,6 +42,7 @@ export class RecruitmentOfferService {
       where: { tenantId, candidateId },
       select: OFFER_COLUMNS,
       order: { createdAt: 'DESC' },
+      take: MAX_LISTED_OFFERS,
     });
   }
 
@@ -118,12 +123,13 @@ export class RecruitmentOfferService {
     );
     if (!claimed.affected) throw new ConflictException('This offer was already answered');
     try {
-      await this.candidateService.updateCandidateStatus(
-        offer.candidateId,
+      // Moves the pipeline stage together with the status, so the board matches the offer.
+      await this.pipeline.changeStatus({
         tenantId,
-        { status: outcome === 'ACCEPTED' ? CandidateStatus.HIRED : CandidateStatus.WITHDRAWN },
-        memberId,
-      );
+        candidateId: offer.candidateId,
+        status: outcome === 'ACCEPTED' ? CandidateStatus.HIRED : CandidateStatus.WITHDRAWN,
+        actorMemberId: memberId,
+      });
     } catch (error) {
       await this.offers.update(
         { id: offerId, tenantId, status: outcome },

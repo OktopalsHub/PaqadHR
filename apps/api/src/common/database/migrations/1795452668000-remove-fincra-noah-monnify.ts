@@ -41,7 +41,10 @@ export class RemoveFincraNoahMonnify1795452668000 implements MigrationInterface 
     `);
   }
 
-  public async down(): Promise<void> {
-    throw new Error('Removing Fincra, Noah and Monnify data cannot be reversed.');
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    // Restores the dropped column only. The cleared provider data cannot be recovered.
+    await queryRunner.query(
+      `ALTER TABLE tenant_subscriptions ADD COLUMN IF NOT EXISTS noah_customer_id character varying(100);`,
+    );
   }
 }

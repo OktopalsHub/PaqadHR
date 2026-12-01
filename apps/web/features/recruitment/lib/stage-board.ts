@@ -8,9 +8,10 @@ export function effectiveStageId<S extends StageLike>(
   stages: S[],
   candidate: CandidateLike,
 ): string | null {
-  if (candidate.stageId && stages.some((stage) => stage.id === candidate.stageId)) {
-    return candidate.stageId;
-  }
+  // A stage only counts while its type still matches the status; withdrawals and offer answers
+  // can change the status without moving the stage, and the status is the truth.
+  const assigned = stages.find((stage) => stage.id === candidate.stageId);
+  if (assigned && assigned.type === candidate.status) return assigned.id;
   return stages.find((stage) => stage.type === candidate.status)?.id ?? stages[0]?.id ?? null;
 }
 

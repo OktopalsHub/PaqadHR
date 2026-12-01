@@ -153,6 +153,15 @@ export class PayoutStuckOps {
       return false;
     }
 
+    // Bridge payouts carry a wallet operation and are resolved by the Bridge reconciler and
+    // webhooks. Failing one here would make it retryable while the transfer may still be live.
+    if (item.metadata?.bridgeWalletOperationId) {
+      this.logger.warn(
+        `Payroll item ${item.id} is a Bridge payout still in flight; leaving it PROCESSING for Bridge reconciliation`,
+      );
+      return false;
+    }
+
     const graceCutoff = new Date(Date.now() - NULL_TRANSACTION_STUCK_GRACE_MS);
     if (!item.updatedAt || item.updatedAt >= graceCutoff) return false;
 

@@ -19,8 +19,16 @@ export async function applyOptimisticUpdate<TData>(
   queryClient.setQueriesData<TData>({ queryKey }, (data) =>
     data === undefined ? data : update(data),
   );
+  const applied = new Map(
+    queryClient
+      .getQueriesData<TData>({ queryKey })
+      .map(([key, data]) => [JSON.stringify(key), data] as const),
+  );
   return () => {
     for (const [key, data] of snapshot) {
+      // Another edit landed on this entry after ours; restoring the snapshot would erase it.
+      // The refetch after the mutation settles reconciles the entry with the server.
+      if (!Object.is(queryClient.getQueryData(key), applied.get(JSON.stringify(key)))) continue;
       queryClient.setQueryData(key, data);
     }
   };

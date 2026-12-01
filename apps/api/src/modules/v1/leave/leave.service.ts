@@ -288,24 +288,34 @@ export class LeaveService {
     }
 
     if (existing.requestedBy && (dto.startDate || dto.endDate || dto.leaveTypeId)) {
-      if (sameBalanceBucket) {
-        await this.leaveBalanceUpdateService.adjustPendingOrApprovedDuration(
-          tenantId,
-          existing.requestedBy,
-          existing.leaveTypeId,
-          oldYear,
-          oldDuration,
-          duration,
-          LeaveStatus.PENDING,
-        );
-      } else {
-        await this.leaveBalanceUpdateService.releaseAndReserve(
-          tenantId,
-          existing,
-          nextLeaveTypeId,
-          nextStartDate,
-          duration,
-        );
+      try {
+        if (sameBalanceBucket) {
+          await this.leaveBalanceUpdateService.adjustPendingOrApprovedDuration(
+            tenantId,
+            existing.requestedBy,
+            existing.leaveTypeId,
+            oldYear,
+            oldDuration,
+            duration,
+            LeaveStatus.PENDING,
+          );
+        } else {
+          await this.leaveBalanceUpdateService.releaseAndReserve(
+            tenantId,
+            existing,
+            nextLeaveTypeId,
+            nextStartDate,
+            duration,
+          );
+        }
+      } catch (error) {
+        // The balance moved after the pre-check, so the edit must not stay saved without it.
+        const original: Record<string, unknown> = { duration: oldDuration };
+        for (const key of Object.keys(dto) as Array<keyof UpdateLeaveDto>) {
+          original[key] = (existing as unknown as Record<string, unknown>)[key];
+        }
+        await this.leaveRepository.update({ id: existing.id, tenantId }, original);
+        throw error;
       }
     }
 

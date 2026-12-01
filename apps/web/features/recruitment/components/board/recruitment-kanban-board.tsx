@@ -35,6 +35,8 @@ export type BoardCandidate = CandidateCardData & {
 type RecruitmentKanbanBoardProps = {
   candidates: BoardCandidate[];
   interactive?: boolean;
+  /** The job whose own pipeline to show; omit for the workspace pipeline. */
+  jobOpeningId?: string | null;
   onMoveCandidate?: (candidate: BoardCandidate, stage: PipelineStage) => void;
   onOpenCandidate?: (candidate: BoardCandidate) => void;
 };
@@ -122,12 +124,16 @@ function SortableCard({
 export function RecruitmentKanbanBoard({
   candidates,
   interactive = false,
+  jobOpeningId,
   onMoveCandidate,
   onOpenCandidate,
 }: RecruitmentKanbanBoardProps) {
-  const { data: stages = [], isLoading } = usePipeline();
+  const { data: stages = [], isLoading } = usePipeline(jobOpeningId);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [rejectTarget, setRejectTarget] = useState<BoardCandidate | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<{
+    candidate: BoardCandidate;
+    stage: PipelineStage;
+  } | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const grouped = useMemo(() => groupByStage(stages, candidates), [stages, candidates]);
@@ -164,7 +170,7 @@ export function RecruitmentKanbanBoard({
     if (resolution.type === 'noop') return;
 
     if (isDisqualified(target.type as CandidateStatus) && !isDisqualified(candidate.status)) {
-      setRejectTarget(candidate);
+      setRejectTarget({ candidate, stage: target });
       return;
     }
     onMoveCandidate(candidate, target);
@@ -178,7 +184,11 @@ export function RecruitmentKanbanBoard({
           stage={stage}
           candidates={grouped[stage.id] ?? []}
           interactive={interactive}
-          onRejectCandidate={interactive && onMoveCandidate ? setRejectTarget : undefined}
+          onRejectCandidate={
+            interactive && onMoveCandidate && rejectStage
+              ? (candidate) => setRejectTarget({ candidate, stage: rejectStage })
+              : undefined
+          }
           onOpenCandidate={onOpenCandidate}
         />
       ))}
@@ -190,7 +200,7 @@ export function RecruitmentKanbanBoard({
   }
 
   const confirmReject = () => {
-    if (rejectTarget && rejectStage) onMoveCandidate?.(rejectTarget, rejectStage);
+    if (rejectTarget) onMoveCandidate?.(rejectTarget.candidate, rejectTarget.stage);
     setRejectTarget(null);
   };
 
@@ -213,7 +223,7 @@ export function RecruitmentKanbanBoard({
         title="Reject candidate?"
         description={
           rejectTarget
-            ? `${`${rejectTarget.firstName} ${rejectTarget.lastName}`.trim()} will move to ${rejectStage?.name ?? 'Rejected'}. This is permanent — the candidate can no longer progress in this pipeline.`
+            ? `${`${rejectTarget.candidate.firstName} ${rejectTarget.candidate.lastName}`.trim()} will move to ${rejectTarget.stage.name}. This is permanent — the candidate can no longer progress in this pipeline.`
             : ''
         }
         actionLabel="Reject candidate"

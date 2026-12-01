@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common';
+
 import { TeamsService } from './teams.service';
 
 describe('TeamsService', () => {
@@ -11,6 +13,7 @@ describe('TeamsService', () => {
     };
     const tenantMembersService = {
       getTenantMember: jest.fn().mockResolvedValue({ tenantId: 'x' }),
+      filterTenantMemberIds: jest.fn(async (_tenantId: string, ids: string[]) => new Set(ids)),
     };
     const activitiesService = { queueActivity: jest.fn().mockResolvedValue(undefined) };
     const service = new TeamsService(
@@ -32,6 +35,16 @@ describe('TeamsService', () => {
       { teamId: 't1', memberId: 'm1' },
       { teamId: 't1', memberId: 'm2' },
     ]);
+  });
+
+  it('createTeam refuses members that are not in the workspace and saves nothing', async () => {
+    const { service, teamMembersRepository, tenantMembersService } = setup();
+    tenantMembersService.filterTenantMemberIds.mockResolvedValueOnce(new Set(['m1']));
+
+    await expect(
+      service.createTeam('x', 'actor', { name: 'Core', members: ['m1', 'foreign'] } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(teamMembersRepository.createTeamMembers).not.toHaveBeenCalled();
   });
 
   it('addTeamMember returns the persisted team member', async () => {

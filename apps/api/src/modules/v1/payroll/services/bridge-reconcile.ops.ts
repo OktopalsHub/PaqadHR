@@ -36,6 +36,7 @@ export class BridgeReconcileOps {
       },
       select: {
         id: true,
+        kind: true,
         tenantId: true,
         payrollRunId: true,
         payrollItemId: true,
@@ -43,6 +44,7 @@ export class BridgeReconcileOps {
         destinationWalletId: true,
         sourceAmount: true,
         sourceCurrency: true,
+        destinationAmount: true,
         destinationCurrency: true,
         providerReference: true,
         idempotencyKey: true,

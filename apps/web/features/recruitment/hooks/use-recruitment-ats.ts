@@ -22,7 +22,8 @@ export const atsKeys = {
     ['recruitment', tenantId, 'email-templates'] as const,
   variables: (tenantId: string | null | undefined) =>
     ['recruitment', tenantId, 'template-variables'] as const,
-  pipeline: (tenantId: string | null | undefined) => ['recruitment', tenantId, 'pipeline'] as const,
+  pipeline: (tenantId: string | null | undefined, jobOpeningId?: string | null) =>
+    ['recruitment', tenantId, 'pipeline', jobOpeningId ?? 'workspace'] as const,
 };
 
 export function useEmailTemplates() {
@@ -69,7 +70,7 @@ export function useDeleteEmailTemplate() {
     mutationFn: deleteEmailTemplate,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: atsKeys.templates(tenantId) });
-      void queryClient.invalidateQueries({ queryKey: atsKeys.pipeline(tenantId) });
+      void queryClient.invalidateQueries({ queryKey: ['recruitment', tenantId, 'pipeline'] });
     },
   });
 }
@@ -78,11 +79,11 @@ export function useDraftEmailWithAi() {
   return useMutation({ mutationFn: draftEmailWithAi });
 }
 
-export function usePipeline() {
+export function usePipeline(jobOpeningId?: string | null) {
   const { tenantId } = useTenant();
   return useQuery({
-    queryKey: atsKeys.pipeline(tenantId),
-    queryFn: () => fetchPipeline(),
+    queryKey: atsKeys.pipeline(tenantId, jobOpeningId),
+    queryFn: () => fetchPipeline(jobOpeningId ?? undefined),
     enabled: Boolean(tenantId),
   });
 }
@@ -90,7 +91,8 @@ export function usePipeline() {
 export function usePipelineMutations() {
   const queryClient = useQueryClient();
   const { tenantId } = useTenant();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: atsKeys.pipeline(tenantId) });
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ['recruitment', tenantId, 'pipeline'] });
   return {
     add: useMutation({ mutationFn: addPipelineStage, onSuccess: refresh }),
     update: useMutation({

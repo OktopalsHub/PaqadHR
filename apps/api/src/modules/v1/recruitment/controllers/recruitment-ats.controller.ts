@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -55,15 +56,16 @@ export class RecruitmentAtsController {
 
   @Get('preferences/me')
   getMyPreferences(
-    @Param('tenantId') tenantId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @CurrentTenantMember() member: MemberContext,
   ) {
     return this.preferences.get(tenantId, member.id);
   }
 
   @Patch('preferences/me')
+  @RateLimit(RateLimitPresets.API)
   updateMyPreferences(
-    @Param('tenantId') tenantId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: UpdateRecruitmentPreferencesDto,
     @CurrentTenantMember() member: MemberContext,
   ) {
@@ -71,7 +73,7 @@ export class RecruitmentAtsController {
   }
 
   @Get('email-templates')
-  listTemplates(@Param('tenantId') tenantId: string) {
+  listTemplates(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
     return this.templates.list(tenantId);
   }
 
@@ -87,7 +89,7 @@ export class RecruitmentAtsController {
 
   @Post('email-templates')
   createTemplate(
-    @Param('tenantId') tenantId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: CreateEmailTemplateDto,
     @CurrentTenantMember() member: MemberContext,
   ) {
@@ -96,8 +98,8 @@ export class RecruitmentAtsController {
 
   @Patch('email-templates/:templateId')
   updateTemplate(
-    @Param('tenantId') tenantId: string,
-    @Param('templateId') templateId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('templateId', ParseUUIDPipe) templateId: string,
     @Body() dto: UpdateEmailTemplateDto,
   ) {
     return this.templates.update(tenantId, templateId, dto);
@@ -105,40 +107,49 @@ export class RecruitmentAtsController {
 
   @Delete('email-templates/:templateId')
   async deleteTemplate(
-    @Param('tenantId') tenantId: string,
-    @Param('templateId') templateId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('templateId', ParseUUIDPipe) templateId: string,
   ) {
     await this.templates.remove(tenantId, templateId);
     return { deleted: true };
   }
 
   @Get('pipeline')
-  getPipeline(@Param('tenantId') tenantId: string, @Query('jobOpeningId') jobOpeningId?: string) {
+  getPipeline(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Query('jobOpeningId', new ParseUUIDPipe({ optional: true })) jobOpeningId?: string,
+  ) {
     return this.pipeline.getStages(tenantId, jobOpeningId ?? null);
   }
 
   @Post('pipeline/stages')
-  addStage(@Param('tenantId') tenantId: string, @Body() dto: CreatePipelineStageDto) {
+  addStage(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Body() dto: CreatePipelineStageDto,
+  ) {
     const { jobOpeningId, ...input } = dto;
     return this.pipeline.addStage(tenantId, input, jobOpeningId ?? null);
   }
 
   @Patch('pipeline/stages/:stageId')
   updateStage(
-    @Param('tenantId') tenantId: string,
-    @Param('stageId') stageId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('stageId', ParseUUIDPipe) stageId: string,
     @Body() dto: UpdatePipelineStageDto,
   ) {
     return this.pipeline.updateStage(tenantId, stageId, dto);
   }
 
   @Put('pipeline/order')
-  reorder(@Param('tenantId') tenantId: string, @Body() dto: ReorderStagesDto) {
+  reorder(@Param('tenantId', ParseUUIDPipe) tenantId: string, @Body() dto: ReorderStagesDto) {
     return this.pipeline.reorder(tenantId, dto.stageIds, dto.jobOpeningId ?? null);
   }
 
   @Delete('pipeline/stages/:stageId')
-  async deleteStage(@Param('tenantId') tenantId: string, @Param('stageId') stageId: string) {
+  async deleteStage(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('stageId', ParseUUIDPipe) stageId: string,
+  ) {
     await this.pipeline.removeStage(tenantId, stageId);
     return { deleted: true };
   }
@@ -146,8 +157,8 @@ export class RecruitmentAtsController {
   @Post('candidates/:candidateId/stage')
   @RateLimit(RateLimitPresets.API)
   moveCandidate(
-    @Param('tenantId') tenantId: string,
-    @Param('candidateId') candidateId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('candidateId', ParseUUIDPipe) candidateId: string,
     @Body() dto: MoveCandidateStageDto,
     @CurrentTenantMember() member: MemberContext,
   ) {
@@ -163,7 +174,10 @@ export class RecruitmentAtsController {
   }
 
   @Get('candidates/:candidateId/timeline')
-  async timeline(@Param('tenantId') tenantId: string, @Param('candidateId') candidateId: string) {
+  async timeline(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('candidateId', ParseUUIDPipe) candidateId: string,
+  ) {
     const [stages, emails] = await Promise.all([
       this.pipeline.stageHistory(tenantId, candidateId),
       this.mailer.history(tenantId, candidateId),
@@ -174,8 +188,8 @@ export class RecruitmentAtsController {
   @Post('candidates/:candidateId/emails')
   @RateLimit(RateLimitPresets.SENSITIVE)
   async sendEmail(
-    @Param('tenantId') tenantId: string,
-    @Param('candidateId') candidateId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('candidateId', ParseUUIDPipe) candidateId: string,
     @Body() dto: SendCandidateEmailDto,
     @CurrentTenantMember() member: MemberContext,
   ) {
@@ -191,7 +205,10 @@ export class RecruitmentAtsController {
 
   @Post('candidates/:candidateId/ai-screening')
   @RateLimit(RateLimitPresets.SENSITIVE)
-  screenCandidate(@Param('tenantId') tenantId: string, @Param('candidateId') candidateId: string) {
+  screenCandidate(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('candidateId', ParseUUIDPipe) candidateId: string,
+  ) {
     return this.ai.screenCandidate(tenantId, candidateId);
   }
 

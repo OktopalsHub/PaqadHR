@@ -191,6 +191,7 @@ export function RecruitmentBoardPage({ jobId }: RecruitmentBoardPageProps) {
         <RecruitmentKanbanBoard
           candidates={boardCandidates}
           interactive
+          jobOpeningId={isPreviewJob ? null : jobId}
           onMoveCandidate={boardMove.request}
           onOpenCandidate={(candidate) => setOpenCandidateId(candidate.id)}
         />

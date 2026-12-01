@@ -11,6 +11,7 @@ import { IsNull, Repository } from 'typeorm';
 
 import { CandidateStageHistory } from '../entities/candidate-stage-history.entity';
 import { Candidate } from '../entities/candidate.entity';
+import { JobOpening } from '../entities/job-opening.entity';
 import { PipelineStage } from '../entities/pipeline-stage.entity';
 import { assertCandidateTransition } from '../utils/candidate-status-transitions';
 import { CandidateService } from './candidate.service';
@@ -58,15 +59,28 @@ export class RecruitmentPipelineService {
       order: { position: 'ASC' },
     });
     if (defaults.length > 0) return defaults;
-    return this.stages.save(
-      DEFAULT_STAGES.map((stage, position) =>
-        this.stages.create({ ...stage, tenantId, jobOpeningId: null, position }),
-      ),
-    );
+    // Two first requests can both see no stages; the advisory lock makes only one create them.
+    return this.stages.manager.transaction(async (manager) => {
+      await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+        `recruitment-default-stages:${tenantId}`,
+      ]);
+      const existing = await manager.find(PipelineStage, {
+        where: { tenantId, jobOpeningId: IsNull() },
+        order: { position: 'ASC' },
+      });
+      if (existing.length > 0) return existing;
+      return manager.save(
+        PipelineStage,
+        DEFAULT_STAGES.map((stage, position) =>
+          manager.create(PipelineStage, { ...stage, tenantId, jobOpeningId: null, position }),
+        ),
+      );
+    });
   }
 
   async addStage(tenantId: string, input: StageInput, jobOpeningId: string | null = null) {
     await this.assertTemplate(tenantId, input.autoEmailTemplateId);
+    await this.assertJobInTenant(tenantId, jobOpeningId);
     const existing = await this.getStages(tenantId, jobOpeningId);
     const scoped = existing.filter((stage) => stage.jobOpeningId === jobOpeningId);
     const base =
@@ -84,26 +98,52 @@ export class RecruitmentPipelineService {
   }
 
   async reorder(tenantId: string, orderedIds: string[], jobOpeningId: string | null = null) {
-    const current = await this.getStages(tenantId, jobOpeningId);
-    const ids = new Set(current.map((stage) => stage.id));
-    if (orderedIds.length !== ids.size || orderedIds.some((id) => !ids.has(id))) {
+    await this.assertJobInTenant(tenantId, jobOpeningId);
+    let current = await this.getStages(tenantId, jobOpeningId);
+    let ids = orderedIds;
+    if (new Set(orderedIds).size !== orderedIds.length) {
       throw new BadRequestException('Reorder must list every stage in the pipeline exactly once');
     }
-    await this.stages.manager.transaction(async (manager) => {
-      for (const [position, id] of orderedIds.entries()) {
-        await manager.update(PipelineStage, { id, tenantId }, { position });
+    // A job without its own stages shows the workspace defaults. Reordering those in place
+    // would reorder every job that uses them, so the job gets its own copy first.
+    if (jobOpeningId && current.some((stage) => stage.jobOpeningId !== jobOpeningId)) {
+      const known = new Set(current.map((stage) => stage.id));
+      if (orderedIds.length !== known.size || orderedIds.some((id) => !known.has(id))) {
+        throw new BadRequestException('Reorder must list every stage in the pipeline exactly once');
       }
-    });
+      const copies = await this.cloneIntoJob(tenantId, jobOpeningId, current);
+      const copyOf = new Map(current.map((stage, index) => [stage.id, copies[index].id]));
+      ids = orderedIds.map((id) => copyOf.get(id) as string);
+      current = copies;
+    }
+    const known = new Set(current.map((stage) => stage.id));
+    if (ids.length !== known.size || ids.some((id) => !known.has(id))) {
+      throw new BadRequestException('Reorder must list every stage in the pipeline exactly once');
+    }
+    await this.stages.query(
+      `UPDATE recruitment_pipeline_stage AS stage
+         SET position = ordered.position - 1
+         FROM unnest($1::uuid[]) WITH ORDINALITY AS ordered(id, position)
+        WHERE stage.id = ordered.id AND stage.tenant_id = $2`,
+      [ids, tenantId],
+    );
     return this.getStages(tenantId, jobOpeningId);
   }
 
   async removeStage(tenantId: string, stageId: string) {
-    const stage = await this.findStage(tenantId, stageId);
-    const inUse = await this.candidates.count({ where: { tenantId, stageId } });
-    if (inUse > 0) {
-      throw new BadRequestException('Move candidates out of this stage before deleting it');
-    }
-    await this.stages.delete({ id: stage.id, tenantId });
+    await this.stages.manager.transaction(async (manager) => {
+      // A move into this stage takes a shared lock on it, so the count below cannot go stale.
+      const stage = await manager.findOne(PipelineStage, {
+        where: { id: stageId, tenantId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!stage) throw new NotFoundException('Pipeline stage not found');
+      const inUse = await manager.count(Candidate, { where: { tenantId, stageId } });
+      if (inUse > 0) {
+        throw new BadRequestException('Move candidates out of this stage before deleting it');
+      }
+      await manager.delete(PipelineStage, { id: stage.id, tenantId });
+    });
   }
 
   async moveCandidate(input: {
@@ -131,6 +171,11 @@ export class RecruitmentPipelineService {
     if (statusChanged) assertCandidateTransition(candidate.status, stage.type);
 
     await this.candidates.manager.transaction(async (manager) => {
+      const lockedStage = await manager.findOne(PipelineStage, {
+        where: { id: stage.id, tenantId: input.tenantId },
+        lock: { mode: 'pessimistic_read' },
+      });
+      if (!lockedStage) throw new NotFoundException('Pipeline stage not found');
       const set: QueryDeepPartialEntity<Candidate> = {
         stageId: stage.id,
         currentStage: { name: stage.name, startedAt: new Date() },
@@ -243,6 +288,14 @@ export class RecruitmentPipelineService {
     if (templateId) await this.templates.get(tenantId, templateId);
   }
 
+  private async assertJobInTenant(tenantId: string, jobOpeningId: string | null) {
+    if (!jobOpeningId) return;
+    const owned = await this.stages.manager.exists(JobOpening, {
+      where: { id: jobOpeningId, tenantId },
+    });
+    if (!owned) throw new NotFoundException('Job opening not found');
+  }
+
   private async findStage(tenantId: string, stageId: string) {
     const stage = await this.stages.findOne({ where: { id: stageId, tenantId } });
     if (!stage) throw new NotFoundException('Pipeline stage not found');
@@ -263,6 +316,7 @@ export class RecruitmentPipelineService {
           type: stage.type,
           position,
           autoEmailTemplateId: stage.autoEmailTemplateId,
+          color: stage.color,
         }),
       ),
     );

@@ -17,7 +17,7 @@ describe('interview invite', () => {
     expect(ics).toContain('METHOD:REQUEST');
     expect(ics).toContain('DTSTART:20270110T090000Z');
     expect(ics).toContain('DTEND:20270110T094500Z');
-    expect(ics).toContain('LOCATION:Room\; 1');
+    expect(ics).toContain('LOCATION:Room\\; 1');
     expect(ics).toContain('Acme\\, Inc');
   });
 

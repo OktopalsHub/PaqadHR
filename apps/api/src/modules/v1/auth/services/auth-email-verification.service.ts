@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { RateLimitService } from 'src/common/services/rate-limit.service';
-import { PasswordService, StringUtility, logOtpForLocalDevelopment } from 'src/common/utils';
+import { PasswordService, StringUtility } from 'src/common/utils';
 import { In, Repository } from 'typeorm';
 
 import { EmailService } from '../../notifications/services/email.service';
@@ -44,11 +44,6 @@ export class AuthEmailVerificationService {
         `Too many verification code requests. Try again in ${rate.retryAfter ?? 60}s`,
       );
     const code = String(randomInt(100000, 999999));
-    logOtpForLocalDevelopment(
-      user.email,
-      code,
-      options?.isSignup ? 'Signup email verification' : 'Email verification',
-    );
     const identifier = this.emailVerificationIdentifier(user.id);
     const hashedCode = await PasswordService.hashPassword(code);
     await this.verificationRepository.delete({ identifier });

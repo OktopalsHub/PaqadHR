@@ -83,6 +83,13 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/paqadhr_test
           PAYROLL_LEDGER_INTEGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/paqadhr_test
 
+      - name: Run Postgres integration tests
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE paqadhr_pg_test'
+          pnpm --filter api test:pg
+        env:
+          PG_TEST_URL: postgres://postgres:postgres@localhost:5432/paqadhr_pg_test
+
   build-and-publish:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     needs: lint-and-test

@@ -21,9 +21,9 @@ export class CronClaimService {
 
     const key = `cron:${jobName}`;
     const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
 
     try {
+      await queryRunner.connect();
       const [{ locked }] = (await queryRunner.query(
         'SELECT pg_try_advisory_lock(hashtext($1)) AS locked',
         [key],

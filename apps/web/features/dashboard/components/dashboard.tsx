@@ -183,7 +183,13 @@ export const Dashboard = () => {
   const tenantHref = useTenantHref();
 
   const hasError =
-    employeesError || leavesError || (isAdmin && canAccessRecruitment && summaryError);
+    employeesError ||
+    leavesError ||
+    (isAdmin && canAccessRecruitment && summaryError) ||
+    (attendanceEnabled && attendanceStatsQuery.isError) ||
+    (payrollEnabled && payrollSetupQuery.isError) ||
+    (!isAdmin && (leaveBalancesQuery.isError || pointsQuery.isError)) ||
+    (role === 'member' && clockInQuery.isError);
 
   const openRoles = recruitmentSummary?.openRoles ?? 0;
   const activeCandidates = recruitmentSummary?.activeCandidates ?? 0;
@@ -272,6 +278,11 @@ export const Dashboard = () => {
   const retryDashboard = () => {
     void refetchEmployeeSummary();
     void refetchLeaves();
+    if (attendanceEnabled && attendanceStatsQuery.isError) void attendanceStatsQuery.refetch();
+    if (payrollEnabled && payrollSetupQuery.isError) void payrollSetupQuery.refetch();
+    if (!isAdmin && leaveBalancesQuery.isError) void leaveBalancesQuery.refetch();
+    if (!isAdmin && pointsQuery.isError) void pointsQuery.refetch();
+    if (role === 'member' && clockInQuery.isError) void clockInQuery.refetch();
     if (recruitmentQueriesEnabled) {
       void refetchSummary();
       void refetchCalendarEvents();

@@ -33,6 +33,7 @@ export function serializeForNotify(notification: SSENotificationData): string {
   if (Buffer.byteLength(payload) <= MAX_NOTIFY_BYTES) return payload;
   return JSON.stringify({
     ...notification,
+    title: notification.title.slice(0, 200),
     message: notification.message.slice(0, 500),
     metadata: undefined,
     actionData: undefined,

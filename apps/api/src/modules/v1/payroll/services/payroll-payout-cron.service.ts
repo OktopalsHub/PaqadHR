@@ -46,7 +46,7 @@ export class PayrollPayoutCronService {
 
   @Cron(CronExpression.EVERY_HOUR)
   async processScheduledPayouts(): Promise<void> {
-    if (!isBridgeConfigured()) {
+    if (!isPayrollGatewayEnabled() && !isBridgeConfigured()) {
       return;
     }
 

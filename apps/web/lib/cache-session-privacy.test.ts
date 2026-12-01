@@ -14,7 +14,7 @@ const loadCache = () => import('./cache.ts');
 beforeEach(() => store.clear());
 
 test('an entry left by an older build is purged and not returned', async () => {
-  const { cacheKeys, getCached, setCached } = await loadCache();
+  const { getCached, setCached } = await loadCache();
   store.set('paqad_cache_auth_session', JSON.stringify({ user: { email: 'old@b.co' } }));
   store.set('paqad_cache_expiry_auth_session', String(Date.now() + 60_000));
   assert.equal(getCached('auth_session'), null);

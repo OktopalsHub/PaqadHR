@@ -2,7 +2,7 @@ import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 @Entity('rate_limit_lockouts')
 export class RateLimitLockout {
-  @PrimaryColumn({ type: 'varchar', length: 255 })
+  @PrimaryColumn({ type: 'text' })
   key: string;
 
   @Column({ type: 'int' })

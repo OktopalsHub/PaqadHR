@@ -8,12 +8,7 @@ import {
   PASSWORD_MIN_LENGTH_MESSAGE,
 } from 'src/common/constants/password-policy.constant';
 import { RateLimitService } from 'src/common/services/rate-limit.service';
-import {
-  PasswordService,
-  StringUtility,
-  logOtpForLocalDevelopment,
-  sha256Hex,
-} from 'src/common/utils';
+import { PasswordService, StringUtility, sha256Hex } from 'src/common/utils';
 import { Repository } from 'typeorm';
 
 import { EmailService } from '../../notifications/services/email.service';
@@ -141,7 +136,6 @@ export class AuthPasswordService {
     if (this.rateLimitService.isLocked(lock))
       throw new UnauthorizedException('Too many failed attempts. Try again later.');
     const code = String(randomInt(100000, 999999));
-    logOtpForLocalDevelopment(email, code, this.otpPurposeLabel(purpose));
     const identifier = this.otpIdentifier(userId, purpose);
     const hashedCode = await PasswordService.hashPassword(code);
     await this.verificationRepository.delete({ identifier });

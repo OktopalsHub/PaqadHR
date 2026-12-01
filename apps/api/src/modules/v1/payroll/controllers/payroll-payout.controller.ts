@@ -135,13 +135,17 @@ export class PayrollPayoutController {
       ipAddress: req.ip,
       userAgent: req.get('User-Agent'),
     };
-    const run = await this.payments.schedulePayrollPayout(
-      id,
-      tenantId,
-      dto.paymentDate,
-      auditContext,
-    );
-    return { message: 'Payroll scheduled', payrollRunId: run.id, paymentDate: run.paymentDate };
+    await this.payments.schedulePayrollPayout(id, tenantId, dto.paymentDate, auditContext);
+    try {
+      const outcome = await this.funding.fundScheduledPayroll(id, tenantId, auditContext);
+      if (outcome.action === 'checkout') {
+        return { message: 'Complete checkout to fund this scheduled payroll', ...outcome };
+      }
+      return { message: 'Payroll funded and scheduled', ...outcome };
+    } catch (error) {
+      await this.payments.rollbackScheduledPayroll(id, tenantId);
+      throw error;
+    }
   }
 
   @Post('runs/:id/process-multi-payment')

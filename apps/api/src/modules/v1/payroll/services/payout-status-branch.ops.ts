@@ -87,6 +87,12 @@ export class PayoutBranchOps {
         item.transactionId === transactionId ||
         (Boolean(merchantRef) && item.metadata?.nombaMerchantTxRef === merchantRef) ||
         (Boolean(merchantRef) && item.transactionId === merchantRef);
+      if (sameTransfer && item.metadata?.reversedTransactionId === transactionId) {
+        this.logger.warn(
+          `${providerName} success for transfer ${transactionId} ignored: payroll item ${itemId} was reversed by the provider`,
+        );
+        return false;
+      }
       if (!sameTransfer) {
         this.logger.error(
           `${providerName} reported success for transfer ${transactionId} on failed payroll item ${itemId} (recorded transfer ${item.transactionId ?? 'none'}); manual reconciliation required`,
@@ -128,6 +134,9 @@ export class PayoutBranchOps {
     item.status = PayrollItemStatus.FAILED;
     item.paidAt = null;
     item.failureReason = `${providerName} ${status.toLowerCase()}`;
+    if (item.transactionId) {
+      item.metadata = { ...(item.metadata ?? {}), reversedTransactionId: item.transactionId };
+    }
     await repository.save(item);
     outcome.item = await repository.findOne({
       where: { id: item.id },

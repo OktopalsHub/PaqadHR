@@ -43,6 +43,8 @@ export class PostgresRateLimitStore implements Store {
          RETURNING count, expires_at`,
         [this.bucket(key), String(this.windowMs)],
       );
+      // Keep the memory copy warm so an outage does not hand a blocked client a fresh budget.
+      await this.fallback.increment(key);
       return {
         totalHits: Number(row.count),
         resetTime: new Date(row.expires_at),
