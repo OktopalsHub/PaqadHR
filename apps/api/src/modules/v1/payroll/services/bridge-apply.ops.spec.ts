@@ -42,6 +42,7 @@ function build(latest: Record<string, unknown> | null) {
   const helper = {
     releaseReservation: jest.fn().mockResolvedValue(undefined),
     transitionPayoutAttemptForOperation: jest.fn().mockResolvedValue(undefined),
+    markBankPayoutForReview: jest.fn().mockResolvedValue(undefined),
   };
   const ops = new BridgeApplyOps(
     ledger as never,
@@ -111,4 +112,21 @@ describe('BridgeApplyOps transfer failure handling', () => {
 
     expect(ledger.postInManager).not.toHaveBeenCalled();
   });
+
+  it.each(['refund_failed', 'missing_return_policy'])(
+    'holds the reservation and flags review when Bridge reports %s',
+    async (state) => {
+      const latest = { id: 'op-1', status: 'processing', metadata: {} };
+      const { ops, helper, operationRepo, itemUpdate } = build(latest);
+
+      await ops.applyTransferState('transfer-1', state, 'evt-1');
+
+      expect(helper.releaseReservation).not.toHaveBeenCalled();
+      expect(itemUpdate.execute).not.toHaveBeenCalled();
+      expect(operationRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'requires_review' }),
+      );
+      expect(helper.markBankPayoutForReview).toHaveBeenCalled();
+    },
+  );
 });
