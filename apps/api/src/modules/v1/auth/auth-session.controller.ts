@@ -28,8 +28,8 @@ import {
 } from '../../../common/config/cookie-deployment';
 import type { User } from '../users/entities/user.entity';
 import { AuthService } from './auth.service';
-import { LocalLoginDto } from './dto/login.dto';
 import { GoogleConsentDto } from './dto/google-consent.dto';
+import { LocalLoginDto } from './dto/login.dto';
 import { ResendEmailVerificationDto, VerifyEmailDto } from './dto/otp.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';

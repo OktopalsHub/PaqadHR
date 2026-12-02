@@ -261,7 +261,10 @@ export class JobOpeningRepository extends Repository<JobOpening> {
       .limit(limit)
       .getMany();
   }
-  async getSearchSuggestions(tenantId: string, query: string): Promise<{ titles: string[]; positions: string[] }> {
+  async getSearchSuggestions(
+    tenantId: string,
+    query: string,
+  ): Promise<{ titles: string[]; positions: string[] }> {
     const searchTerm = `%${query.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`;
     const titleResults = await this.jobOpeningRepository
       .createQueryBuilder('job')

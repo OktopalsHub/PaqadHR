@@ -30,7 +30,10 @@ export class LeaveManagementListener {
         defaultDays: 21,
       });
     } catch (error) {
-      this.logger.error('Leave setup failed for tenant.created', error instanceof Error ? error.stack : undefined);
+      this.logger.error(
+        'Leave setup failed for tenant.created',
+        error instanceof Error ? error.stack : undefined,
+      );
     }
   }
   @OnEvent('tenant.member.created')
@@ -42,7 +45,10 @@ export class LeaveManagementListener {
         event.joinDate,
       );
     } catch (error) {
-      this.logger.error('Leave setup failed for tenant.member.created', error instanceof Error ? error.stack : undefined);
+      this.logger.error(
+        'Leave setup failed for tenant.member.created',
+        error instanceof Error ? error.stack : undefined,
+      );
     }
   }
   @OnEvent('leave.type.created')
@@ -57,7 +63,10 @@ export class LeaveManagementListener {
         memberIds,
       );
     } catch (error) {
-      this.logger.error('Leave setup failed for leave.type.created', error instanceof Error ? error.stack : undefined);
+      this.logger.error(
+        'Leave setup failed for leave.type.created',
+        error instanceof Error ? error.stack : undefined,
+      );
     }
   }
 }

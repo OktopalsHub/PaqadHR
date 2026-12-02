@@ -49,7 +49,6 @@ export function RecruitmentPipelinePage() {
     isDisqualified(candidate.status),
   ).length;
 
-
   if (isLoading) {
     return (
       <AppPage>

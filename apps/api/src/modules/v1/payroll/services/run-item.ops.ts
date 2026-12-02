@@ -42,7 +42,9 @@ export class RunItemOps {
       await this.payrollRunRepository.delete(payrollRunId);
     } catch (error) {
       if ((error as { code?: string }).code === '23503') {
-        throw new ConflictException('Payroll run has funding or payment records and cannot be deleted.');
+        throw new ConflictException(
+          'Payroll run has funding or payment records and cannot be deleted.',
+        );
       }
       throw error;
     }

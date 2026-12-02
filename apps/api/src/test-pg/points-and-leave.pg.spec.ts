@@ -40,7 +40,9 @@ maybe('concurrent points and leave balances (real Postgres)', () => {
       ),
     ]);
 
-    const row = await ds.getRepository(ShoutoutMemberPoints).findOneByOrFail({ tenantId, memberId });
+    const row = await ds
+      .getRepository(ShoutoutMemberPoints)
+      .findOneByOrFail({ tenantId, memberId });
     expect(row.currentBalance).toBe(1000 + 40 * 5 - 20 * 3);
     expect(row.totalEarned).toBe(40 * 5);
   });

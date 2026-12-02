@@ -1,9 +1,9 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
-import { CreateDocumentDto } from './create-document.dto';
 import { BulkDeleteDocumentsDto } from './bulk-delete-documents.dto';
 import { BulkVerifyDocumentsDto } from './bulk-verify-documents.dto';
+import { CreateDocumentDto } from './create-document.dto';
 import { LogDocumentAccessDto } from './log-document-access.dto';
 import { SignDocumentDto } from './sign-document.dto';
 import { UpdateDocumentDto } from './update-document.dto';

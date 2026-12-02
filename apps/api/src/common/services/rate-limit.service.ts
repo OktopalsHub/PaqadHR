@@ -55,7 +55,9 @@ export class RateLimitService implements OnModuleInit, OnModuleDestroy {
       await this.dataSource?.query('DELETE FROM rate_limit_counters WHERE expires_at < now()');
       await this.dataSource?.query('DELETE FROM rate_limit_lockouts WHERE expires_at < now()');
     } catch (error) {
-      this.logger.warn(`Rate limit cleanup failed: ${error instanceof Error ? error.message : error}`);
+      this.logger.warn(
+        `Rate limit cleanup failed: ${error instanceof Error ? error.message : error}`,
+      );
     }
   }
 
@@ -160,7 +162,8 @@ export class RateLimitService implements OnModuleInit, OnModuleDestroy {
   async clearRateLimit(key: string): Promise<void> {
     this.inMemoryRateLimitCache.delete(`ratelimit:${key}`);
     await this.withDatabase(
-      (dataSource) => dataSource.query('DELETE FROM rate_limit_counters WHERE key = $1', [`ratelimit:${key}`]),
+      (dataSource) =>
+        dataSource.query('DELETE FROM rate_limit_counters WHERE key = $1', [`ratelimit:${key}`]),
       () => undefined,
     );
   }
@@ -234,7 +237,8 @@ export class RateLimitService implements OnModuleInit, OnModuleDestroy {
   async clearLockout(key: string): Promise<void> {
     this.inMemoryLockoutCache.delete(`lockout:${key}`);
     await this.withDatabase(
-      (dataSource) => dataSource.query('DELETE FROM rate_limit_lockouts WHERE key = $1', [`lockout:${key}`]),
+      (dataSource) =>
+        dataSource.query('DELETE FROM rate_limit_lockouts WHERE key = $1', [`lockout:${key}`]),
       () => undefined,
     );
   }

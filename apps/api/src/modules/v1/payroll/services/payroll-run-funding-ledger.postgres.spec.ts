@@ -16,7 +16,10 @@ integrationDescribe('Payroll run funding ledger PostgreSQL integration', () => {
   const payrollRunId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   const LedgerMigration = Object.entries(Migrations).find(([name]) =>
     /^PayrollRunFundingLedger\d+$/.test(name),
-  )?.[1] as new () => { up(queryRunner: unknown): Promise<void>; down(queryRunner: unknown): Promise<void> };
+  )?.[1] as new () => {
+    up(queryRunner: unknown): Promise<void>;
+    down(queryRunner: unknown): Promise<void>;
+  };
   const migration = new LedgerMigration();
 
   beforeAll(async () => {

@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import type { DataSource } from 'typeorm';
 
-import { MemberPointsRepository } from '../modules/v1/shoutouts/repositories/member-points.repository';
 import { ShoutoutMemberPoints } from '../modules/v1/shoutouts/entities/shoutout-member-points.entity';
 import { ShoutoutPointTransaction } from '../modules/v1/shoutouts/entities/shoutout-point-transaction.entity';
+import { MemberPointsRepository } from '../modules/v1/shoutouts/repositories/member-points.repository';
 import { PointsCalculationService } from '../modules/v1/shoutouts/services/points-calculation.service';
 import { addMemberPoints } from '../modules/v1/shoutouts/utils/member-points-delta.util';
 import { createPgDataSource, PG_TEST_URL } from './pg-harness';
@@ -70,6 +70,8 @@ maybe('shoutout sender allowance (real Postgres)', () => {
       ),
     );
 
-    expect(await ds.getRepository(ShoutoutMemberPoints).count({ where: { tenantId, memberId } })).toBe(1);
+    expect(
+      await ds.getRepository(ShoutoutMemberPoints).count({ where: { tenantId, memberId } }),
+    ).toBe(1);
   });
 });

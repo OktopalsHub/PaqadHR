@@ -1,5 +1,10 @@
 import { Logger } from '@nestjs/common';
-import { type ClientRateLimitInfo, MemoryStore, type Options, type Store } from 'express-rate-limit';
+import {
+  type ClientRateLimitInfo,
+  MemoryStore,
+  type Options,
+  type Store,
+} from 'express-rate-limit';
 import type { DataSource } from 'typeorm';
 
 /**

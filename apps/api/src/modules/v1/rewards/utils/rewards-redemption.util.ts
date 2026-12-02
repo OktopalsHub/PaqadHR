@@ -8,5 +8,7 @@ export function computeTremendousPointsCost(
   feePercentage: number,
   pointsExchangeRate: number,
 ): number {
-  return Math.ceil(computeRedemptionDebit(wholesaleInRewardsCurrency, feePercentage) * pointsExchangeRate);
+  return Math.ceil(
+    computeRedemptionDebit(wholesaleInRewardsCurrency, feePercentage) * pointsExchangeRate,
+  );
 }

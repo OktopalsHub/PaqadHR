@@ -72,7 +72,9 @@ describe('RecruitmentPipelineService.moveCandidate', () => {
     await move({ emailTemplateId: 'template-chosen' });
     expect(assertTemplate).toHaveBeenCalledWith('tenant-1', 'template-chosen');
     expect(mailerSend).toHaveBeenCalledTimes(1);
-    expect(mailerSend).toHaveBeenCalledWith(expect.objectContaining({ templateId: 'template-chosen' }));
+    expect(mailerSend).toHaveBeenCalledWith(
+      expect.objectContaining({ templateId: 'template-chosen' }),
+    );
   });
 
   it('sends nothing when the recruiter opts out', async () => {

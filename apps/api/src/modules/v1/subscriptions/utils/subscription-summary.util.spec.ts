@@ -21,10 +21,20 @@ const secretEntity = {
   noahCustomerId: 'noah-secret',
   paymentMethodId: 'pm-secret',
   lastPaymentFailureDetail: 'raw provider detail',
-  usageMetrics: { monnifyWalletCardToken: 'card-token-secret', bachsPaymentMethodId: 'bachs-secret' },
+  usageMetrics: {
+    monnifyWalletCardToken: 'card-token-secret',
+    bachsPaymentMethodId: 'bachs-secret',
+  },
   billingHistory: [{ invoiceId: 'inv-secret' }],
   tenant: { id: 't-1', name: 'Acme', billingEmail: 'owner@acme.test' },
-  plan: { id: 'plan-1', slug: 'pro', name: 'Pro', features: { a: true }, limits: { users: 10 }, internal: 'x' },
+  plan: {
+    id: 'plan-1',
+    slug: 'pro',
+    name: 'Pro',
+    features: { a: true },
+    limits: { users: 10 },
+    internal: 'x',
+  },
   planPrice: {
     id: 'price-1',
     currency: 'USD',

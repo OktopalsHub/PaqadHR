@@ -117,7 +117,9 @@ export class PayoutWebhooks {
     if (!isPayoutSuccessStatus(claimedStatus)) return claimedStatus;
     const confirmed = await this.nombaTransferApi.getTransactionStatus(merchantRef);
     if (!confirmed) {
-      this.logger.warn(`Nomba did not confirm payout ${merchantRef}; releasing the event for retry`);
+      this.logger.warn(
+        `Nomba did not confirm payout ${merchantRef}; releasing the event for retry`,
+      );
       return null;
     }
     return isPayoutSuccessStatus(confirmed) ? claimedStatus : confirmed;

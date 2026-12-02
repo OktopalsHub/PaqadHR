@@ -14,7 +14,7 @@ const loadCache = () => import('./cache.ts');
 beforeEach(() => store.clear());
 
 test('an entry left by an older build is purged and not returned', async () => {
-  const { cacheKeys, getCached, setCached } = await loadCache();
+  const { getCached } = await loadCache();
   store.set('paqad_cache_auth_session', JSON.stringify({ user: { email: 'old@b.co' } }));
   store.set('paqad_cache_expiry_auth_session', String(Date.now() + 60_000));
   assert.equal(getCached('auth_session'), null);
@@ -25,7 +25,10 @@ test('the session bootstrap, which holds the email, is never written to sessionS
   const { cacheKeys, getCached, setCached } = await loadCache();
   setCached(cacheKeys.auth.session, { user: { email: 'a@b.co' } });
   assert.deepEqual(getCached(cacheKeys.auth.session), { user: { email: 'a@b.co' } });
-  assert.equal([...store.values()].some((v) => v.includes('a@b.co')), false);
+  assert.equal(
+    [...store.values()].some((v) => v.includes('a@b.co')),
+    false,
+  );
 });
 
 test('other keys still persist', async () => {

@@ -54,7 +54,8 @@ export class TenantMembersController {
     const tenantMembers = await this.tenantMembersService.getTenantMembers(tenantId);
     return TenantMemberMapper.toResponseList(tenantMembers, this.fileUrlService, {
       viewerId: viewer.id,
-      viewerIsAdmin: viewer.role === TenantMemberRole.OWNER || viewer.role === TenantMemberRole.ADMIN,
+      viewerIsAdmin:
+        viewer.role === TenantMemberRole.OWNER || viewer.role === TenantMemberRole.ADMIN,
     });
   }
   @Get('members/summary')

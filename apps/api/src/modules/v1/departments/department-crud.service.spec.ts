@@ -45,9 +45,8 @@ describe('DepartmentCrudService referenced ids', () => {
 
   it('rejects a parentId outside the tenant on update', async () => {
     const { service, departmentsRepository } = build();
-    departmentsRepository.findOne.mockImplementation(
-      async ({ where }: { where: { id: string } }) =>
-        where.id === 'dept-1' ? { id: 'dept-1' } : null,
+    departmentsRepository.findOne.mockImplementation(async ({ where }: { where: { id: string } }) =>
+      where.id === 'dept-1' ? { id: 'dept-1' } : null,
     );
 
     await expect(

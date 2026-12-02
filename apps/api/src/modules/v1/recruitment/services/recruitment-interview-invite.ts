@@ -22,7 +22,7 @@ const icsStamp = (date: Date) =>
     .replace(/[-:]/g, '')
     .replace(/\.\d{3}/, '');
 const icsText = (value: string) =>
-  value.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  value.replace(/\\/g, '\\\\').replace(/;/g, '\\\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 export function buildInterviewIcs(input: InterviewInviteInput): string {
   const end = new Date(input.start.getTime() + input.durationMinutes * 60000);

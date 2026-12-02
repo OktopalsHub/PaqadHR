@@ -92,7 +92,11 @@ export class PointsTransactionsService {
 
     await this.dataSource.transaction(async (manager) => {
       for (const member of members) {
-        const row = await this.pointsCalculationService.ensureMemberRow(tenantId, member.id, manager);
+        const row = await this.pointsCalculationService.ensureMemberRow(
+          tenantId,
+          member.id,
+          manager,
+        );
         await this.pointsCalculationService.ensureMonthlyReset(row, manager, allowancePeriod);
         const newBalance = await addMemberPoints(manager, tenantId, member.id, {
           balance: points,
@@ -152,7 +156,11 @@ export class PointsTransactionsService {
           : memberIds.map((id) => ({ memberId: id, points }));
       for (const { memberId, points: pts } of list) {
         await this.tenantMembersService.getTenantMemberId(tenantId, memberId);
-        const row = await this.pointsCalculationService.ensureMemberRow(tenantId, memberId, manager);
+        const row = await this.pointsCalculationService.ensureMemberRow(
+          tenantId,
+          memberId,
+          manager,
+        );
         await this.pointsCalculationService.ensureMonthlyReset(row, manager, allowancePeriod);
         const newBalance = await addMemberPoints(manager, tenantId, memberId, {
           balance: pts,

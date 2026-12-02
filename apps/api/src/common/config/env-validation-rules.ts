@@ -87,7 +87,11 @@ export function collectPayrollErrors(): string[] {
     }
   }
   const nombaPayroll = process.env.NOMBA_PAYROLL_NGN_ENABLED?.trim().toLowerCase();
-  if (nombaPayroll !== undefined && nombaPayroll !== '' && !['true', 'false'].includes(nombaPayroll)) {
+  if (
+    nombaPayroll !== undefined &&
+    nombaPayroll !== '' &&
+    !['true', 'false'].includes(nombaPayroll)
+  ) {
     errors.push('NOMBA_PAYROLL_NGN_ENABLED must be true or false');
   }
   if (nombaPayroll === 'true') {

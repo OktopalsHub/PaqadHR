@@ -32,7 +32,9 @@ function build(transaction: jest.Mock, findOne = jest.fn().mockResolvedValue(nul
 describe('RunWriteOps.createPayrollRun', () => {
   it('saves the run and its items in one transaction', async () => {
     const manager = {
-      save: jest.fn(async (entity, value) => (entity === PayrollRun ? { id: 'run1', ...value } : value)),
+      save: jest.fn(async (entity, value) =>
+        entity === PayrollRun ? { id: 'run1', ...value } : value,
+      ),
     };
     const transaction = jest.fn(async (cb) => cb(manager));
     const { ops } = build(transaction);

@@ -91,7 +91,8 @@ export class RecruitmentOfferService {
           actorMemberId: memberId,
           trigger: 'manual',
         });
-        if (log.status !== 'sent') throw new BadRequestException('The offer email could not be sent');
+        if (log.status !== 'sent')
+          throw new BadRequestException('The offer email could not be sent');
       } catch (error) {
         await this.offers.update(
           { id: offerId, tenantId, status: 'SENT' },

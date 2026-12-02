@@ -38,8 +38,9 @@ export function assertPayrollRunDeletable(run: PayrollRun): void {
     throw new ConflictException('Payroll runs with paid or in-flight payments cannot be deleted.');
   }
 
-  const floatTopup = (run.metadata as { floatTopup?: { orderReference?: unknown; references?: unknown } } | null)
-    ?.floatTopup;
+  const floatTopup = (
+    run.metadata as { floatTopup?: { orderReference?: unknown; references?: unknown } } | null
+  )?.floatTopup;
   const hasFundingReference =
     Boolean(floatTopup?.orderReference) ||
     (Array.isArray(floatTopup?.references) && floatTopup.references.length > 0);

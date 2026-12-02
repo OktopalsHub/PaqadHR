@@ -108,7 +108,6 @@ export function RecruitmentBoardPage({ jobId }: RecruitmentBoardPageProps) {
     isDisqualified(candidate.status),
   ).length;
 
-
   if (jobLoading || candidatesLoading) {
     return (
       <AppPage>

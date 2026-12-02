@@ -165,11 +165,7 @@ export class RecruitmentPipelineService {
       );
     });
     if (statusChanged) {
-      this.candidateService.recordStatusActivity(
-        candidate,
-        stage.type,
-        input.actorMemberId,
-      );
+      this.candidateService.recordStatusActivity(candidate, stage.type, input.actorMemberId);
     }
 
     const templateId =

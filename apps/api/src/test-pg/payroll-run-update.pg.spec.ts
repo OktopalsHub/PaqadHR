@@ -34,9 +34,13 @@ maybe('payroll run edits (real Postgres)', () => {
   async function seedRun() {
     const tenantId = randomUUID();
     const id = randomUUID();
-    await ds
-      .getRepository(PayrollRun)
-      .insert({ id, tenantId, status: PayrollStatus.DRAFT, baseCurrency: 'USD', employeeCount: 0 } as never);
+    await ds.getRepository(PayrollRun).insert({
+      id,
+      tenantId,
+      status: PayrollStatus.DRAFT,
+      baseCurrency: 'USD',
+      employeeCount: 0,
+    } as never);
     return { tenantId, id };
   }
 

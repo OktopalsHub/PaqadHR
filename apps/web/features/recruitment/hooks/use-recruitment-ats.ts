@@ -22,8 +22,7 @@ export const atsKeys = {
     ['recruitment', tenantId, 'email-templates'] as const,
   variables: (tenantId: string | null | undefined) =>
     ['recruitment', tenantId, 'template-variables'] as const,
-  pipeline: (tenantId: string | null | undefined) =>
-    ['recruitment', tenantId, 'pipeline'] as const,
+  pipeline: (tenantId: string | null | undefined) => ['recruitment', tenantId, 'pipeline'] as const,
 };
 
 export function useEmailTemplates() {

@@ -25,7 +25,8 @@ export class SessionWorkspaceMemberDto {
   isActive: boolean;
 
   @ApiProperty({
-    description: 'Active members who report to this member; lets the client skip loading the full member list to decide on team views.',
+    description:
+      'Active members who report to this member; lets the client skip loading the full member list to decide on team views.',
   })
   directReportsCount: number;
 }

@@ -1,12 +1,11 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger } from '@nestjs/common';
 
-import { ENVIRONMENT } from "../../../../common/config/env.config";
-import type { Holiday } from "../../../../common/interfaces/holiday.interface";
-import { buildGoogleHolidayCalendarId } from "../constants/google-holiday-regions";
+import { ENVIRONMENT } from '../../../../common/config/env.config';
+import type { Holiday } from '../../../../common/interfaces/holiday.interface';
+import { buildGoogleHolidayCalendarId } from '../constants/google-holiday-regions';
 
-const GOOGLE_CALENDAR_API_BASE =
-  "https://www.googleapis.com/calendar/v3/calendars";
-const PUBLIC_HOLIDAY_CALENDAR_SUFFIX = "holiday@group.v.calendar.google.com";
+const GOOGLE_CALENDAR_API_BASE = 'https://www.googleapis.com/calendar/v3/calendars';
+const PUBLIC_HOLIDAY_CALENDAR_SUFFIX = 'holiday@group.v.calendar.google.com';
 
 type GoogleCalendarEvent = {
   id?: string;
@@ -20,15 +19,15 @@ type GoogleCalendarEventsResponse = {
 };
 
 function isObservanceOnly(event: GoogleCalendarEvent): boolean {
-  const description = event.description?.trim() ?? "";
-  return description.startsWith("Observance");
+  const description = event.description?.trim() ?? '';
+  return description.startsWith('Observance');
 }
 
 function slugify(value: string): string {
   return value
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 
 function mapGoogleEventToHoliday(
@@ -49,23 +48,20 @@ function mapGoogleEventToHoliday(
   };
 }
 
-function inferHolidayType(
-  name: string,
-  description?: string,
-): "national" | "religious" | "custom" {
-  const text = `${name} ${description ?? ""}`.toLowerCase();
+function inferHolidayType(name: string, description?: string): 'national' | 'religious' | 'custom' {
+  const text = `${name} ${description ?? ''}`.toLowerCase();
   if (
-    text.includes("eid") ||
-    text.includes("ramadan") ||
-    text.includes("christmas") ||
-    text.includes("easter") ||
-    text.includes("good friday") ||
-    text.includes("islamic") ||
-    text.includes("diwali")
+    text.includes('eid') ||
+    text.includes('ramadan') ||
+    text.includes('christmas') ||
+    text.includes('easter') ||
+    text.includes('good friday') ||
+    text.includes('islamic') ||
+    text.includes('diwali')
   ) {
-    return "religious";
+    return 'religious';
   }
-  return "national";
+  return 'national';
 }
 
 const HOLIDAY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -75,10 +71,7 @@ const GOOGLE_REQUEST_TIMEOUT_MS = 5000;
 @Injectable()
 export class GoogleCalendarHolidayProvider {
   private readonly logger = new Logger(GoogleCalendarHolidayProvider.name);
-  private readonly cache = new Map<
-    string,
-    { holidays: Holiday[]; expiresAt: number }
-  >();
+  private readonly cache = new Map<string, { holidays: Holiday[]; expiresAt: number }>();
   private readonly inFlight = new Map<string, Promise<Holiday[]>>();
 
   isConfigured(): boolean {
@@ -90,17 +83,13 @@ export class GoogleCalendarHolidayProvider {
    * day and concurrent requests for the same country and year share one call.
    * Failed lookups are never cached, so a Google outage heals on the next request.
    */
-  async fetchHolidaysForYear(
-    countryCode: string,
-    year: number,
-  ): Promise<Holiday[]> {
+  async fetchHolidaysForYear(countryCode: string, year: number): Promise<Holiday[]> {
     const apiKey = ENVIRONMENT.GOOGLE.CALENDAR_API_KEY?.trim();
     if (!apiKey || !countryCode.trim()) return [];
 
     const cacheKey = `${countryCode.trim().toUpperCase()}:${year}`;
     const cached = this.cache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now())
-      return cached.holidays.map((h) => ({ ...h }));
+    if (cached && cached.expiresAt > Date.now()) return cached.holidays.map((h) => ({ ...h }));
 
     let pending = this.inFlight.get(cacheKey);
     if (!pending) {
@@ -131,9 +120,9 @@ export class GoogleCalendarHolidayProvider {
       key: apiKey,
       timeMin: `${year}-01-01T00:00:00Z`,
       timeMax: `${year}-12-31T23:59:59Z`,
-      singleEvents: "true",
-      orderBy: "startTime",
-      maxResults: "2500",
+      singleEvents: 'true',
+      orderBy: 'startTime',
+      maxResults: '2500',
     });
 
     const url = `${GOOGLE_CALENDAR_API_BASE}/${calendarId}/events?${params.toString()}`;

@@ -51,7 +51,7 @@ function localInterfaces(source: ts.SourceFile): Set<string> {
   return names;
 }
 
-export function findUnvalidatedInputs(file: string, text = readFileSync(file, 'utf8')): string[] {
+function findUnvalidatedInputs(file: string, text = readFileSync(file, 'utf8')): string[] {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const typeOnly = typeOnlyImports(source);
   const local = localInterfaces(source);

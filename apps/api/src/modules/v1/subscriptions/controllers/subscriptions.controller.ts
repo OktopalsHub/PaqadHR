@@ -9,9 +9,9 @@ import { GeoLocationHelper } from 'src/common/utils/geo-location.util';
 
 import { TenantMemberGuard } from '../../tenant-members/guards/tenant-members.guards';
 import { StartTrialDto } from '../dto/start-trial.dto';
-import { toSubscriptionSummary } from '../utils/subscription-summary.util';
-import { SubscriptionsService } from '../services/subscriptions.service';
 import { OnboardingRegionDto, SetTenantRegionDto } from '../dto/tenant-region.dto';
+import { SubscriptionsService } from '../services/subscriptions.service';
+import { toSubscriptionSummary } from '../utils/subscription-summary.util';
 
 @ApiTags('Subscriptions')
 @Controller('subscriptions')

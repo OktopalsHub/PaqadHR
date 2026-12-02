@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-
 import { RATE_LIMIT_KEY, RateLimitPresets } from 'src/common/decorators/rate-limit.decorator';
 
 import { RewardsController } from './rewards.controller';

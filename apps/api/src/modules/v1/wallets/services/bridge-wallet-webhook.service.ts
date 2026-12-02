@@ -346,7 +346,10 @@ export class BridgeWalletWebhookService {
    * topped up, and this makes the shortfall visible for review instead of leaving it silent.
    */
   private async flagOverdrawnRefund(
-    virtualAccount: Pick<ProviderVirtualAccount, 'id' | 'tenantId' | 'userId' | 'destinationCurrency'>,
+    virtualAccount: Pick<
+      ProviderVirtualAccount,
+      'id' | 'tenantId' | 'userId' | 'destinationCurrency'
+    >,
     depositId: string,
     overdrawn: { balance: string; fundingId: string },
   ): Promise<void> {

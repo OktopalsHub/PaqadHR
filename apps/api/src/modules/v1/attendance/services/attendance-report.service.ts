@@ -198,7 +198,8 @@ export class AttendanceReportService {
       .groupBy('attendance.status')
       .getRawMany<{ status: string; count: string }>();
 
-    const countOf = (status: string) => Number(rows.find((row) => row.status === status)?.count ?? 0);
+    const countOf = (status: string) =>
+      Number(rows.find((row) => row.status === status)?.count ?? 0);
     return {
       totalPresent: countOf('PRESENT'),
       totalAbsent: countOf('ABSENT'),

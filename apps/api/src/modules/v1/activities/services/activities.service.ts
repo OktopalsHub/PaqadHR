@@ -193,7 +193,6 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
           const entities = batch.map((entry) => this.toEntity(entry));
 
           await this.activityRepository.save(entities);
-
         } catch (error) {
           this.requeueFailed(batch);
           this.logger.error(
@@ -215,7 +214,9 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
     });
     this.queue.unshift(...keep);
     if (keep.length < batch.length) {
-      this.logger.error(`Dropped ${batch.length - keep.length} activity entries after repeated failures`);
+      this.logger.error(
+        `Dropped ${batch.length - keep.length} activity entries after repeated failures`,
+      );
     }
   }
 }

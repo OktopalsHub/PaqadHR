@@ -96,20 +96,20 @@ export function CandidateKanbanCard({
           </span>
         ) : null}
         <span className="ml-auto">
-        {onOpen ? (
-          <button
-            type="button"
-            aria-label={`Open ${fullName}`}
-            className="shrink-0 rounded-[6px] border border-[#d7e3f6] bg-white/80 px-2 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200"
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpen();
-            }}
-          >
-            Details
-          </button>
-        ) : null}
+          {onOpen ? (
+            <button
+              type="button"
+              aria-label={`Open ${fullName}`}
+              className="shrink-0 rounded-[6px] border border-[#d7e3f6] bg-white/80 px-2 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpen();
+              }}
+            >
+              Details
+            </button>
+          ) : null}
         </span>
       </div>
     </article>

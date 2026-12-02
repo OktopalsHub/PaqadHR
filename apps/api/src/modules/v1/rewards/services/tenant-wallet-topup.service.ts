@@ -368,7 +368,7 @@ export class TenantWalletTopupService {
         where: { tenantId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!wallet || !wallet.autoTopupEnabled) return false;
+      if (!wallet?.autoTopupEnabled) return false;
       if (Number(wallet.balanceAmount) > Number(wallet.autoTopupThreshold)) return false;
       if (wallet.autoTopupLeaseExpiresAt && wallet.autoTopupLeaseExpiresAt.getTime() >= Date.now())
         return false;

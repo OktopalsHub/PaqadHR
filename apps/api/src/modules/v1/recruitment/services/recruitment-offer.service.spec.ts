@@ -27,7 +27,11 @@ function build(overrides: { affected?: number; offer?: object } = {}) {
     updateCandidateStatus: jest.fn().mockResolvedValue(undefined),
   };
   const mailer = { send: jest.fn().mockResolvedValue({ status: 'sent' }) };
-  const service = new RecruitmentOfferService(offers as never, candidates as never, mailer as never);
+  const service = new RecruitmentOfferService(
+    offers as never,
+    candidates as never,
+    mailer as never,
+  );
   return { service, offers, candidates, mailer };
 }
 

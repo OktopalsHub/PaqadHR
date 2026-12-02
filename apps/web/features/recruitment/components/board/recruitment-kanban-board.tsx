@@ -21,8 +21,8 @@ import { LoadingBlock } from '@/components/loading-block';
 import type { PipelineStage } from '@/lib/api/recruitment-ats';
 
 import { usePipeline } from '../../hooks/use-recruitment-ats';
-import { stageColor } from '../../lib/stage-colors';
 import { groupByStage, resolveStageDrop } from '../../lib/stage-board';
+import { stageColor } from '../../lib/stage-colors';
 import { type CandidateStatus, canReject, isDisqualified } from './board-columns';
 import { type CandidateCardData, CandidateKanbanCard } from './candidate-kanban-card';
 import { RecruitmentKanbanColumn } from './recruitment-kanban-column';

@@ -79,7 +79,9 @@ export class JobOpeningService {
   }
   private async assertDepartmentInTenant(tenantId: string, departmentId?: string | null) {
     if (!departmentId) return;
-    const exists = await this.departmentRepository.exists({ where: { id: departmentId, tenantId } });
+    const exists = await this.departmentRepository.exists({
+      where: { id: departmentId, tenantId },
+    });
     if (!exists) throw new BadRequestException('Department not found');
   }
   async getJobsByTenant(
@@ -293,7 +295,10 @@ export class JobOpeningService {
   async getUrgentJobs(tenantId: string, limit: number = 10): Promise<JobOpening[]> {
     return this.jobOpeningRepository.getUrgentJobs(tenantId, limit);
   }
-  async getSearchSuggestions(tenantId: string, query: string): Promise<{ titles: string[]; positions: string[] }> {
+  async getSearchSuggestions(
+    tenantId: string,
+    query: string,
+  ): Promise<{ titles: string[]; positions: string[] }> {
     return this.jobOpeningRepository.getSearchSuggestions(tenantId, query);
   }
   async getJobStats(tenantId: string): Promise<{

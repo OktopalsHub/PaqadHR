@@ -72,9 +72,17 @@ maybe('recruitment moves and offers (real Postgres)', () => {
   }
 
   it('applies one of several conflicting stage moves and records one history row', async () => {
-    const { tenantId, candidateId, screening, rejected } = await seedCandidate(CandidateStatus.APPLIED);
+    const { tenantId, candidateId, screening, rejected } = await seedCandidate(
+      CandidateStatus.APPLIED,
+    );
     const move = (stageId: string) =>
-      pipeline.moveCandidate({ tenantId, candidateId, stageId, actorMemberId: randomUUID(), sendEmail: false });
+      pipeline.moveCandidate({
+        tenantId,
+        candidateId,
+        stageId,
+        actorMemberId: randomUUID(),
+        sendEmail: false,
+      });
 
     const results = await Promise.allSettled([
       ...Array.from({ length: 6 }, () => move(screening.id)),
@@ -97,10 +105,17 @@ maybe('recruitment moves and offers (real Postgres)', () => {
   it('sends an offer once when several people click send together', async () => {
     const { tenantId, candidateId } = await seedCandidate(CandidateStatus.OFFER);
     const offerId = randomUUID();
+    await ds.getRepository(RecruitmentOffer).insert({
+      id: offerId,
+      tenantId,
+      candidateId,
+      amount: '100.00',
+      currency: 'USD',
+      status: 'DRAFT',
+    } as never);
     await ds
-      .getRepository(RecruitmentOffer)
-      .insert({ id: offerId, tenantId, candidateId, amount: '100.00', currency: 'USD', status: 'DRAFT' } as never);
-    await ds.getRepository(Candidate).update({ id: candidateId }, { status: CandidateStatus.OFFER });
+      .getRepository(Candidate)
+      .update({ id: candidateId }, { status: CandidateStatus.OFFER });
 
     const results = await Promise.allSettled(
       Array.from({ length: 10 }, () => offers.send(tenantId, offerId, randomUUID())),
@@ -113,13 +128,22 @@ maybe('recruitment moves and offers (real Postgres)', () => {
     updateCandidateStatus.mockClear();
     const { tenantId, candidateId } = await seedCandidate(CandidateStatus.OFFER);
     const offerId = randomUUID();
-    await ds
-      .getRepository(RecruitmentOffer)
-      .insert({ id: offerId, tenantId, candidateId, amount: '100.00', currency: 'USD', status: 'SENT' } as never);
+    await ds.getRepository(RecruitmentOffer).insert({
+      id: offerId,
+      tenantId,
+      candidateId,
+      amount: '100.00',
+      currency: 'USD',
+      status: 'SENT',
+    } as never);
 
     const results = await Promise.allSettled([
-      ...Array.from({ length: 5 }, () => offers.respond(tenantId, offerId, randomUUID(), 'ACCEPTED')),
-      ...Array.from({ length: 5 }, () => offers.respond(tenantId, offerId, randomUUID(), 'DECLINED')),
+      ...Array.from({ length: 5 }, () =>
+        offers.respond(tenantId, offerId, randomUUID(), 'ACCEPTED'),
+      ),
+      ...Array.from({ length: 5 }, () =>
+        offers.respond(tenantId, offerId, randomUUID(), 'DECLINED'),
+      ),
     ]);
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
@@ -131,7 +155,10 @@ maybe('recruitment moves and offers (real Postgres)', () => {
 
     await Promise.allSettled(
       Array.from({ length: 10 }, () =>
-        offers.create(tenantId, candidateId, randomUUID(), { amount: 100, currency: 'USD' } as never),
+        offers.create(tenantId, candidateId, randomUUID(), {
+          amount: 100,
+          currency: 'USD',
+        } as never),
       ),
     );
 

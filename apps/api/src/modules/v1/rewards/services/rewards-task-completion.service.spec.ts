@@ -19,9 +19,12 @@ describe('RewardsTaskCompletionService.approveSubmission', () => {
         findOne: jest.fn().mockResolvedValue(entity.name === 'Task' ? task : sub),
       }),
     };
-    const service = new RewardsTaskCompletionService(dataSource as never, {
-      sendTaskCompletionPointsNotification: jest.fn().mockResolvedValue(undefined),
-    } as never);
+    const service = new RewardsTaskCompletionService(
+      dataSource as never,
+      {
+        sendTaskCompletionPointsNotification: jest.fn().mockResolvedValue(undefined),
+      } as never,
+    );
     Object.assign(service, {
       canActorApproveFor: jest.fn().mockResolvedValue(true),
       creditTaskPoints: award,

@@ -24,12 +24,20 @@ maybe('refunded deposit after funds were reserved (real migrated Postgres)', () 
   async function fundedWallet() {
     const tenantId = randomUUID();
     const creatorId = randomUUID();
-    await ds.query('INSERT INTO "user" (id, email) VALUES ($1, $2)', [creatorId, `${creatorId}@example.com`]);
+    await ds.query('INSERT INTO "user" (id, email) VALUES ($1, $2)', [
+      creatorId,
+      `${creatorId}@example.com`,
+    ]);
     await ds.query(
       'INSERT INTO tenants (id, name, slug, invite_code, created_by) VALUES ($1, $2, $3, $4, $5)',
       [tenantId, 'Acme', `acme-${tenantId.slice(0, 8)}`, tenantId.slice(0, 6), creatorId],
     );
-    const owner = { ownerType: 'organization' as const, tenantId, currency: 'USDC', network: 'ETHEREUM' };
+    const owner = {
+      ownerType: 'organization' as const,
+      tenantId,
+      currency: 'USDC',
+      network: 'ETHEREUM',
+    };
     const available = await ledger.ensureAccount({ ...owner, accountType: 'available' });
     const reserved = await ledger.ensureAccount({ ...owner, accountType: 'reserved' });
     const custody = await ledger.ensureAccount({

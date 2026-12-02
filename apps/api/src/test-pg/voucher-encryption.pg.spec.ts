@@ -19,7 +19,10 @@ maybe('voucher encryption at rest (real migrated Postgres)', () => {
     const userId = randomUUID();
     tenantId = randomUUID();
     memberId = randomUUID();
-    await ds.query('INSERT INTO "user" (id, email) VALUES ($1, $2)', [userId, `${userId}@example.com`]);
+    await ds.query('INSERT INTO "user" (id, email) VALUES ($1, $2)', [
+      userId,
+      `${userId}@example.com`,
+    ]);
     await ds.query(
       'INSERT INTO tenants (id, name, slug, invite_code, created_by) VALUES ($1,$2,$3,$4,$5)',
       [tenantId, 'Acme', `acme-${tenantId.slice(0, 8)}`, tenantId.slice(0, 6), userId],
@@ -66,7 +69,15 @@ maybe('voucher encryption at rest (real migrated Postgres)', () => {
   it('seals a legacy plaintext row on first read and still returns the code', async () => {
     const id = await insertPlain('LEGACY-CODE-9');
     expect((await raw(id)).code).toBe('LEGACY-CODE-9');
-    const service = new RewardsService(ds, ...([] as unknown as ConstructorParameters<typeof RewardsService> extends [unknown, ...infer R] ? R : never));
+    const service = new RewardsService(
+      ds,
+      ...([] as unknown as ConstructorParameters<typeof RewardsService> extends [
+        unknown,
+        ...infer R,
+      ]
+        ? R
+        : never),
+    );
     const claims = await service.getMyClaims(tenantId, memberId);
     expect(claims.find((c) => c.id === id)?.voucher?.code).toBe('LEGACY-CODE-9');
     expect((await raw(id)).code.startsWith('enc1.')).toBe(true);

@@ -19,8 +19,6 @@ import { Roles, TenantRoleGuard } from 'src/common/guards/tenant-member-role.gua
 import type { MemberContext } from 'src/common/interfaces';
 
 import { TenantMemberGuard } from '../../tenant-members/guards/tenant-members.guards';
-import { UpdateRecruitmentPreferencesDto } from '../dto/recruitment-preferences.dto';
-import { RecruitmentPreferencesService } from '../services/recruitment-preferences.service';
 import {
   MoveCandidateStageDto,
   CreatePipelineStageDto,
@@ -34,10 +32,12 @@ import {
   SendCandidateEmailDto,
   UpdateEmailTemplateDto,
 } from '../dto/recruitment-email-template.dto';
+import { UpdateRecruitmentPreferencesDto } from '../dto/recruitment-preferences.dto';
 import { RecruitmentAiService } from '../services/recruitment-ai.service';
 import { RecruitmentCandidateMailer } from '../services/recruitment-candidate-mailer.service';
 import { RecruitmentEmailTemplateService } from '../services/recruitment-email-template.service';
 import { RecruitmentPipelineService } from '../services/recruitment-pipeline.service';
+import { RecruitmentPreferencesService } from '../services/recruitment-preferences.service';
 
 @ApiTags('Recruitment ATS')
 @Controller('tenants/:tenantId/recruitment')

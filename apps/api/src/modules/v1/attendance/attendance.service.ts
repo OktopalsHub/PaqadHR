@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { AttendanceExceptionStatus, type AttendanceStatus } from 'src/common/enums';
 import { Between, type FindOptionsWhere } from 'typeorm';
 
+import { TenantMemberRepository } from '../tenant-members/repositories/tenant-members.repository';
 import type { ApproveAttendanceExceptionDto } from './dto/approve-attendance-exception.dto';
 import type { ClockInDto } from './dto/clock-in.dto';
 import type { ClockOutDto } from './dto/clock-out.dto';
@@ -10,7 +11,6 @@ import type { CreateAttendancePolicyDto } from './dto/create-attendance-policy.d
 import type { RejectAttendanceExceptionDto } from './dto/reject-attendance-exception.dto';
 import type { UpdateAttendancePolicyDto } from './dto/update-attendance-policy.dto';
 import type { UpdateAttendanceDto } from './dto/update-attendance.dto';
-import { TenantMemberRepository } from '../tenant-members/repositories/tenant-members.repository';
 import { Attendance } from './entities/attendance.entity';
 import { AttendanceRepository } from './repositories/attendance.repository';
 import { AttendanceClockService } from './services/attendance-clock.service';

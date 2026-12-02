@@ -16,8 +16,14 @@ test('candidates sit in their own stage, including custom stages of the same typ
     { id: '1', status: 'SCREENING' as const, stageId: 'custom' },
     { id: '2', status: 'SCREENING' as const, stageId: 's' },
   ]);
-  assert.deepEqual(grouped.custom.map((c) => c.id), ['1']);
-  assert.deepEqual(grouped.s.map((c) => c.id), ['2']);
+  assert.deepEqual(
+    grouped.custom.map((c) => c.id),
+    ['1'],
+  );
+  assert.deepEqual(
+    grouped.s.map((c) => c.id),
+    ['2'],
+  );
 });
 
 test('a candidate without a known stage falls back to the first stage of its status', () => {

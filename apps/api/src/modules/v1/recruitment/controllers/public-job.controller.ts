@@ -3,12 +3,12 @@ import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Public } from 'src/common/decorators';
 import { EmploymentType } from 'src/common/enums';
 
+import { PublicJobFilterDto } from '../dto/public-job-filter.dto';
 import {
   PublicLimitQueryDto,
   PublicSuggestionQueryDto,
   PublicTenantQueryDto,
 } from '../dto/public-job-queries.dto';
-import { PublicJobFilterDto } from '../dto/public-job-filter.dto';
 import { JobOpening } from '../entities/job-opening.entity';
 import { JobOpeningService } from '../services/job-opening.service';
 

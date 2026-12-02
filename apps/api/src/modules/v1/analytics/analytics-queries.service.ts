@@ -12,7 +12,20 @@ import { Candidate } from '../recruitment/entities/candidate.entity';
 import { JobOpening } from '../recruitment/entities/job-opening.entity';
 import { TenantMember } from '../tenant-members/entities/tenant-member.entity';
 
-const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_LABELS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 @Injectable()
 export class AnalyticsWorkforceQueriesService {

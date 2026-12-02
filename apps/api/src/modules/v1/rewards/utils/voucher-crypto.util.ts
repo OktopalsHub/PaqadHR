@@ -29,7 +29,8 @@ export function openVoucher(voucher: VoucherInfo): VoucherInfo {
   const opened: VoucherInfo = { ...voucher };
   for (const field of SECRET_FIELDS) {
     const value = opened[field];
-    if (value && isSealed(value)) opened[field] = service().decrypt(value.slice(SEALED_PREFIX.length));
+    if (value && isSealed(value))
+      opened[field] = service().decrypt(value.slice(SEALED_PREFIX.length));
   }
   return opened;
 }

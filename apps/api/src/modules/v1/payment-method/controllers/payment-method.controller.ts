@@ -26,6 +26,7 @@ import type { MemberContext } from 'src/common/interfaces';
 
 import { TenantMemberGuard } from '../../tenant-members/guards/tenant-members.guards';
 import { TenantConfigService } from '../../tenant-settings/services/tenant-config.service';
+import { DeletePaymentMethodDto } from '../dto/delete-payment-method.dto';
 import {
   BankLookupDto,
   CreatePaymentMethodDto,
@@ -34,7 +35,6 @@ import {
   SubmitForVerificationDto,
   VerifyPaymentMethodDto,
 } from '../dto/payment-method.dto';
-import { DeletePaymentMethodDto } from '../dto/delete-payment-method.dto';
 import { PaymentMethodService } from '../services/payment-method.service';
 
 @ApiTags('Payment Methods')

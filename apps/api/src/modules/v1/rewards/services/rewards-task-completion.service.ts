@@ -28,7 +28,9 @@ export class RewardsTaskCompletionService {
     memberId: string,
     data: { submissionText?: string; submissionFileName?: string },
   ) {
-    const task = await this.dataSource.getRepository(Task).findOne({ where: { id: taskId, tenantId } });
+    const task = await this.dataSource
+      .getRepository(Task)
+      .findOne({ where: { id: taskId, tenantId } });
     if (!task) throw new BadRequestException('Task not found');
     const isInstant = task.submissionType === 'instant';
     const status: 'pending' | 'completed' | 'rejected' = isInstant ? 'completed' : 'pending';
@@ -52,7 +54,8 @@ export class RewardsTaskCompletionService {
         sub.submissionFileName = data.submissionFileName ?? sub.submissionFileName;
       }
       await submissionRepo.save(sub);
-      if (isInstant) await this.creditTaskPoints(manager, tenantId, memberId, task.points, task.title);
+      if (isInstant)
+        await this.creditTaskPoints(manager, tenantId, memberId, task.points, task.title);
     });
     if (isInstant) this.notifyTaskPoints(tenantId, memberId, task.points, task.title);
     return { success: true, status, pointsAwarded: isInstant ? task.points : 0 };
@@ -75,7 +78,10 @@ export class RewardsTaskCompletionService {
       await this.lockTaskMember(manager, taskId, sub.memberId);
       const claimed = await manager
         .getRepository(TaskSubmission)
-        .update({ id: submissionId, tenantId, taskId, status: Not('completed') }, { status: 'completed' });
+        .update(
+          { id: submissionId, tenantId, taskId, status: Not('completed') },
+          { status: 'completed' },
+        );
       if (!claimed.affected) throw new BadRequestException('Submission already approved');
       await this.creditTaskPoints(manager, tenantId, sub.memberId, task.points, task.title);
     });
@@ -138,7 +144,13 @@ export class RewardsTaskCompletionService {
         .createQueryBuilder()
         .insert()
         .into(ShoutoutMemberPoints)
-        .values({ tenantId, memberId, currentBalance: 0, totalEarned: 0, lastResetDate: new Date() })
+        .values({
+          tenantId,
+          memberId,
+          currentBalance: 0,
+          totalEarned: 0,
+          lastResetDate: new Date(),
+        })
         .orIgnore()
         .execute();
     const newBalance = await addMemberPoints(manager, tenantId, memberId, {

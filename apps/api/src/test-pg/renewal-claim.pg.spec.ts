@@ -39,7 +39,11 @@ maybe('renewal period claim (real Postgres)', () => {
     expect(await applicator.claimRenewalPeriod('period-b', {}, BillingProvider.NOMBA)).toBe(true);
     expect(await applicator.claimRenewalPeriod('period-b', {}, BillingProvider.NOMBA)).toBe(false);
 
-    await applicator.updateRenewalPeriodClaim('period-b', { status: 'failed' }, BillingProvider.NOMBA);
+    await applicator.updateRenewalPeriodClaim(
+      'period-b',
+      { status: 'failed' },
+      BillingProvider.NOMBA,
+    );
     const takeovers = await Promise.all(
       Array.from({ length: 10 }, () =>
         applicator.claimRenewalPeriod('period-b', {}, BillingProvider.NOMBA),
@@ -50,9 +54,17 @@ maybe('renewal period claim (real Postgres)', () => {
 
   it('takes over an expired pending lease but never a charged period', async () => {
     expect(await applicator.claimRenewalPeriod('period-c', {}, BillingProvider.NOMBA)).toBe(true);
-    expect(await applicator.claimRenewalPeriod('period-c', {}, BillingProvider.NOMBA, -1)).toBe(true);
+    expect(await applicator.claimRenewalPeriod('period-c', {}, BillingProvider.NOMBA, -1)).toBe(
+      true,
+    );
 
-    await applicator.updateRenewalPeriodClaim('period-c', { status: 'charged' }, BillingProvider.NOMBA);
-    expect(await applicator.claimRenewalPeriod('period-c', {}, BillingProvider.NOMBA, -1)).toBe(false);
+    await applicator.updateRenewalPeriodClaim(
+      'period-c',
+      { status: 'charged' },
+      BillingProvider.NOMBA,
+    );
+    expect(await applicator.claimRenewalPeriod('period-c', {}, BillingProvider.NOMBA, -1)).toBe(
+      false,
+    );
   });
 });

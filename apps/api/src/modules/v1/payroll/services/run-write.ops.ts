@@ -100,7 +100,12 @@ export class RunWriteOps {
     } catch (error) {
       if ((error as { code?: string }).code === '23505') {
         const raced = await this.payrollRunRepository.findOne({
-          where: { tenantId, periodStart: dto.periodStart, periodEnd: dto.periodEnd, baseCurrency: currency },
+          where: {
+            tenantId,
+            periodStart: dto.periodStart,
+            periodEnd: dto.periodEnd,
+            baseCurrency: currency,
+          },
         });
         if (raced) return Object.assign(raced, { alreadyExists: true });
       }
@@ -127,90 +132,90 @@ export class RunWriteOps {
   ): Promise<PayrollRun> {
     const { run, structuralChange } = await this.payrollRunRepository.manager.transaction(
       async (manager) => {
-    const run = await manager.getRepository(PayrollRun).findOne({
-      where: { id: payrollRunId, tenantId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    if (!run) throw new BadRequestException('Payroll run not found');
-    const existingItems = await manager
-      .getRepository(PayrollItem)
-      .find({ where: { payrollRunId } });
-
-    const structuralChange =
-      dto.frequency !== undefined ||
-      dto.periodStart !== undefined ||
-      dto.periodEnd !== undefined ||
-      dto.paymentDate !== undefined ||
-      dto.employeeIds !== undefined;
-
-    if (structuralChange) {
-      assertPayrollRunMutable(run, 'edit');
-    } else if (dto.title !== undefined) {
-      assertPayrollRunTitleEditable(run);
-    } else {
-      throw new BadRequestException('No payroll run fields to update');
-    }
-
-    if (dto.title !== undefined) {
-      run.title = dto.title.trim();
-    }
-    if (dto.frequency !== undefined) {
-      run.frequency = dto.frequency;
-    }
-    if (dto.periodStart !== undefined) {
-      run.periodStart = dto.periodStart;
-    }
-    if (dto.periodEnd !== undefined) {
-      run.periodEnd = dto.periodEnd;
-    }
-    if (dto.paymentDate !== undefined) {
-      run.paymentDate = dto.paymentDate;
-    }
-
-    if (dto.employeeIds !== undefined) {
-      const desired = new Set(dto.employeeIds);
-      const currency = run.baseCurrency;
-      const activeItems = existingItems.filter(
-        (item) => item.status !== PayrollItemStatus.CANCELLED,
-      );
-
-      for (const item of activeItems) {
-        if (!desired.has(item.memberId)) {
-          item.status = PayrollItemStatus.CANCELLED;
-          item.failureReason = 'Excluded from payroll run by administrator';
-          item.metadata = { ...item.metadata, excludedFromRun: true };
-          await manager.save(PayrollItem, item);
-        }
-      }
-
-      const activeMemberIds = new Set(
-        existingItems
-          .filter((item) => item.status !== PayrollItemStatus.CANCELLED)
-          .map((item) => item.memberId),
-      );
-
-      for (const memberId of desired) {
-        if (activeMemberIds.has(memberId)) continue;
-        const item = this.payrollItemRepository.create({
-          payrollRunId: run.id,
-          memberId,
-          status: PayrollItemStatus.PENDING,
-          baseSalary: 0,
-          baseSalaryCurrency: currency,
-          grossAmount: 0,
-          netAmount: 0,
-          paymentCurrency: currency,
-          paymentAmount: 0,
-          exchangeRate: 1,
+        const run = await manager.getRepository(PayrollRun).findOne({
+          where: { id: payrollRunId, tenantId },
+          lock: { mode: 'pessimistic_write' },
         });
-        await manager.save(PayrollItem, item);
-      }
+        if (!run) throw new BadRequestException('Payroll run not found');
+        const existingItems = await manager
+          .getRepository(PayrollItem)
+          .find({ where: { payrollRunId } });
 
-      run.employeeCount = desired.size;
-    }
+        const structuralChange =
+          dto.frequency !== undefined ||
+          dto.periodStart !== undefined ||
+          dto.periodEnd !== undefined ||
+          dto.paymentDate !== undefined ||
+          dto.employeeIds !== undefined;
 
-    await manager.save(PayrollRun, run);
-    return { run, structuralChange };
+        if (structuralChange) {
+          assertPayrollRunMutable(run, 'edit');
+        } else if (dto.title !== undefined) {
+          assertPayrollRunTitleEditable(run);
+        } else {
+          throw new BadRequestException('No payroll run fields to update');
+        }
+
+        if (dto.title !== undefined) {
+          run.title = dto.title.trim();
+        }
+        if (dto.frequency !== undefined) {
+          run.frequency = dto.frequency;
+        }
+        if (dto.periodStart !== undefined) {
+          run.periodStart = dto.periodStart;
+        }
+        if (dto.periodEnd !== undefined) {
+          run.periodEnd = dto.periodEnd;
+        }
+        if (dto.paymentDate !== undefined) {
+          run.paymentDate = dto.paymentDate;
+        }
+
+        if (dto.employeeIds !== undefined) {
+          const desired = new Set(dto.employeeIds);
+          const currency = run.baseCurrency;
+          const activeItems = existingItems.filter(
+            (item) => item.status !== PayrollItemStatus.CANCELLED,
+          );
+
+          for (const item of activeItems) {
+            if (!desired.has(item.memberId)) {
+              item.status = PayrollItemStatus.CANCELLED;
+              item.failureReason = 'Excluded from payroll run by administrator';
+              item.metadata = { ...item.metadata, excludedFromRun: true };
+              await manager.save(PayrollItem, item);
+            }
+          }
+
+          const activeMemberIds = new Set(
+            existingItems
+              .filter((item) => item.status !== PayrollItemStatus.CANCELLED)
+              .map((item) => item.memberId),
+          );
+
+          for (const memberId of desired) {
+            if (activeMemberIds.has(memberId)) continue;
+            const item = this.payrollItemRepository.create({
+              payrollRunId: run.id,
+              memberId,
+              status: PayrollItemStatus.PENDING,
+              baseSalary: 0,
+              baseSalaryCurrency: currency,
+              grossAmount: 0,
+              netAmount: 0,
+              paymentCurrency: currency,
+              paymentAmount: 0,
+              exchangeRate: 1,
+            });
+            await manager.save(PayrollItem, item);
+          }
+
+          run.employeeCount = desired.size;
+        }
+
+        await manager.save(PayrollRun, run);
+        return { run, structuralChange };
       },
     );
     await this.auditService.logAdjustmentCalculated(auditContext, {

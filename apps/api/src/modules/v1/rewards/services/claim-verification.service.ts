@@ -9,7 +9,10 @@ import { resolveNgRewardsAirtimeProvider } from 'src/common/utils/ng-money-provi
 
 import { SubscriptionsService } from '../../subscriptions/services/subscriptions.service';
 import { RewardRedemption, type RewardType } from '../entities/reward-redemption.entity';
-import { computeRedemptionDebit, computeTremendousPointsCost } from '../utils/rewards-redemption.util';
+import {
+  computeRedemptionDebit,
+  computeTremendousPointsCost,
+} from '../utils/rewards-redemption.util';
 import { RewardsCatalogService } from './rewards-catalog.service';
 
 export interface ClaimInput {

@@ -11,8 +11,8 @@ import { TenantMemberGuard } from '../../tenant-members/guards/tenant-members.gu
 import { CandidateMapper } from '../dto/candidate-response.dto';
 import { CreatePipelineCandidateDto } from '../dto/create-pipeline-candidate.dto';
 import { UpdateCandidateStatusDto } from '../dto/update-candidate-status.dto';
-import { RecruitmentPipelineService } from '../services/recruitment-pipeline.service';
 import { CandidateService } from '../services/candidate.service';
+import { RecruitmentPipelineService } from '../services/recruitment-pipeline.service';
 
 @ApiTags('Tenant Candidates')
 @Controller('tenants/:tenantId/candidates')

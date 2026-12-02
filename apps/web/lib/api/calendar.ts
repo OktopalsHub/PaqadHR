@@ -230,7 +230,7 @@ export async function fetchCalendarEvents(
   dateRange?: { from: string; to: string },
   deps?: { celebrations?: () => Promise<ApiCelebration[]> },
 ): Promise<CalendarEvent[]> {
-  const tenantId = await resolveTenantId();
+  await resolveTenantId();
   const year = new Date().getFullYear();
   const from = dateRange?.from ?? `${year - 1}-01-01`;
   const to = dateRange?.to ?? `${year + 1}-12-31`;

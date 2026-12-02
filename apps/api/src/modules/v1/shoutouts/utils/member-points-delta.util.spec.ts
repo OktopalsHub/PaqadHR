@@ -6,7 +6,9 @@ function build(raw: unknown[] = [{ current_balance: '25' }]) {
     qb[m] = jest.fn().mockReturnValue(qb);
   }
   qb.execute = jest.fn().mockResolvedValue({ raw });
-  const manager = { getRepository: () => ({ createQueryBuilder: () => qb, findOneOrFail: jest.fn() }) };
+  const manager = {
+    getRepository: () => ({ createQueryBuilder: () => qb, findOneOrFail: jest.fn() }),
+  };
   return { manager, qb };
 }
 

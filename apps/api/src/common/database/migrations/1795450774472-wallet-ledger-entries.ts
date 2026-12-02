@@ -96,7 +96,9 @@ export class WalletLedgerEntries1795450774472 implements MigrationInterface {
       );
     }
     await queryRunner.query(`DROP TABLE IF EXISTS "wallet_ledger_entries";`);
-    await queryRunner.query(`DROP FUNCTION IF EXISTS enforce_wallet_ledger_entry_account_currency();`);
+    await queryRunner.query(
+      `DROP FUNCTION IF EXISTS enforce_wallet_ledger_entry_account_currency();`,
+    );
     await queryRunner.query(`DROP FUNCTION IF EXISTS protect_posted_wallet_ledger_entries();`);
   }
 }

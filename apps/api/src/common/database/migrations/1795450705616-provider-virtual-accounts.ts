@@ -101,6 +101,8 @@ export class ProviderVirtualAccounts1795450705616 implements MigrationInterface 
       );
     }
     await queryRunner.query(`DROP TABLE IF EXISTS "provider_virtual_accounts";`);
-    await queryRunner.query(`DROP FUNCTION IF EXISTS enforce_provider_virtual_account_ownership();`);
+    await queryRunner.query(
+      `DROP FUNCTION IF EXISTS enforce_provider_virtual_account_ownership();`,
+    );
   }
 }

@@ -9,10 +9,10 @@ import {
 } from 'src/common/utils/rewards-defaults.util';
 import { DataSource } from 'typeorm';
 
-import { computeTremendousPointsCost } from '../utils/rewards-redemption.util';
 import { TenantSettings } from '../../tenant-settings/entities/tenant-settings.entity';
 import { Tenant } from '../../tenants/entities/tenant.entity';
 import { TenantWallet } from '../entities/tenant-wallet.entity';
+import { computeTremendousPointsCost } from '../utils/rewards-redemption.util';
 import type { CatalogItem } from './rewards-catalog.service';
 
 @Injectable()

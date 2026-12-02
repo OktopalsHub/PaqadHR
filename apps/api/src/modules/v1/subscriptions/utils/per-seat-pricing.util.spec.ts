@@ -1,5 +1,9 @@
 import type { PlanPrice } from '../../plans/entities/plan-price.entity';
-import { calculateProratedSeatCharge, getPerSeatMonthlyPrice, isAmountWithinTolerance } from './per-seat-pricing.util';
+import {
+  calculateProratedSeatCharge,
+  getPerSeatMonthlyPrice,
+  isAmountWithinTolerance,
+} from './per-seat-pricing.util';
 
 function growthNgPlanPrice(): PlanPrice {
   return {

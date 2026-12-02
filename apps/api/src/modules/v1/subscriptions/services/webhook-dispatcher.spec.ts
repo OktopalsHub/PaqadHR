@@ -328,7 +328,9 @@ describe('WebhookDispatcher subscription.created activation', () => {
     const ctx = createDispatcher();
     const subscription = { tenantId: TENANT_ID, status: SubscriptionStatus.TRIAL };
     ctx.repos.subscriptionRepo.findOne.mockResolvedValue(subscription);
-    (ctx.providers.nombaProvider.parseWebhook as jest.Mock).mockReturnValue(created(providerStatus));
+    (ctx.providers.nombaProvider.parseWebhook as jest.Mock).mockReturnValue(
+      created(providerStatus),
+    );
     await ctx.dispatcher.processBillingPayload({}, BillingProvider.NOMBA);
     return subscription;
   }

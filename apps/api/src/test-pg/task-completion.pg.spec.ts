@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import type { DataSource } from 'typeorm';
 
-import { RewardsTaskCompletionService } from '../modules/v1/rewards/services/rewards-task-completion.service';
-import { Task } from '../modules/v1/rewards/entities/task.entity';
 import { TaskSubmission } from '../modules/v1/rewards/entities/task-submission.entity';
+import { Task } from '../modules/v1/rewards/entities/task.entity';
+import { RewardsTaskCompletionService } from '../modules/v1/rewards/services/rewards-task-completion.service';
 import { ShoutoutMemberPoints } from '../modules/v1/shoutouts/entities/shoutout-member-points.entity';
 import { ShoutoutPointTransaction } from '../modules/v1/shoutouts/entities/shoutout-point-transaction.entity';
 import { TenantMember } from '../modules/v1/tenant-members/entities/tenant-member.entity';
@@ -31,10 +31,12 @@ maybe('task completion awards (real Postgres)', () => {
     const tenantId = randomUUID();
     const memberId = randomUUID();
     const adminId = randomUUID();
-    await ds.getRepository(TenantMember).insert([
-      { id: memberId, tenantId, role: 'member' } as never,
-      { id: adminId, tenantId, role: 'admin' } as never,
-    ]);
+    await ds
+      .getRepository(TenantMember)
+      .insert([
+        { id: memberId, tenantId, role: 'member' } as never,
+        { id: adminId, tenantId, role: 'admin' } as never,
+      ]);
     const taskId = randomUUID();
     await ds
       .getRepository(Task)
@@ -55,7 +57,9 @@ maybe('task completion awards (real Postgres)', () => {
     const sub = await ds.getRepository(TaskSubmission).findOneByOrFail({ taskId, memberId });
 
     const results = await Promise.allSettled(
-      Array.from({ length: 15 }, () => service.approveSubmission(tenantId, taskId, sub.id, adminId)),
+      Array.from({ length: 15 }, () =>
+        service.approveSubmission(tenantId, taskId, sub.id, adminId),
+      ),
     );
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);

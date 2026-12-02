@@ -1,5 +1,4 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { type PaymentMethodResponse, toPaymentMethodResponse } from '../utils/payment-method-response.util';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PaymentMethodStatus } from 'src/common/enums/payment-method-status.enum';
 import { TenantMemberRole } from 'src/common/enums/tenant-member.enum';
@@ -16,6 +15,10 @@ import type {
   VerifyPaymentMethodDto,
 } from '../dto/payment-method.dto';
 import { PaymentMethod } from '../entities/payment-method.entity';
+import {
+  type PaymentMethodResponse,
+  toPaymentMethodResponse,
+} from '../utils/payment-method-response.util';
 import { NigerianBankService } from './nigerian-bank.service';
 import { PaymentSecurityService } from './payment-security.service';
 import { PayrollReadinessService } from './payroll-readiness.service';

@@ -6,7 +6,12 @@ function build() {
     qb[m] = jest.fn().mockReturnValue(qb);
   }
   qb.execute = jest.fn().mockResolvedValue({ affected: 1 });
-  const repo = { target: class {}, manager: {}, queryRunner: undefined, createQueryBuilder: () => qb };
+  const repo = {
+    target: class {},
+    manager: {},
+    queryRunner: undefined,
+    createQueryBuilder: () => qb,
+  };
   return { repository: new LeaveBalanceRepository(repo as never), qb };
 }
 

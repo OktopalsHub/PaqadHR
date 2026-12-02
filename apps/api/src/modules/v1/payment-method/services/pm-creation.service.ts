@@ -301,7 +301,10 @@ export class PmCreationService {
   }
 
   /** Demote the other primaries and save this method in one transaction. */
-  private async saveSwitchingPrimary(pm: PaymentMethod, makePrimary: boolean): Promise<PaymentMethod> {
+  private async saveSwitchingPrimary(
+    pm: PaymentMethod,
+    makePrimary: boolean,
+  ): Promise<PaymentMethod> {
     if (!makePrimary) return this.repo.save(pm);
     return this.repo.manager.transaction(async (manager) => {
       const repo = manager.getRepository(PaymentMethod);

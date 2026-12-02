@@ -4,9 +4,9 @@ import { AuthOnly } from 'src/common/decorators';
 import { UserRole } from 'src/common/enums';
 import { RoleGuard, Roles } from 'src/common/guards/role.guard';
 
-import type { PlanPrice } from '../entities/plan-price.entity';
 import { UpdatePlanPriceDto } from '../dto/update-plan-price.dto';
 import { UpsertPlanPriceDto } from '../dto/upsert-plan-price.dto';
+import type { PlanPrice } from '../entities/plan-price.entity';
 import { PlansService } from '../services/plans.service';
 
 @ApiTags('Plans Admin')

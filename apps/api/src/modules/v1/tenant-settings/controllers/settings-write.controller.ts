@@ -4,15 +4,15 @@ import { CurrentTenantMember, TenantId } from 'src/common/decorators';
 import { TenantMemberRole } from 'src/common/enums';
 import { Roles, TenantRoleGuard } from 'src/common/guards/tenant-member-role.guard';
 import type { MemberContext } from 'src/common/interfaces';
-import {
-  InitializeTenantSettingsDto,
-  InitializeTenantWorkspaceDto,
-} from '../dto/initialize-tenant-settings.dto';
 import type { PartialTenantSettingsData } from 'src/common/interfaces/partial-tenant-settings-data.interface';
 import type { TenantSettingsData } from 'src/common/interfaces/tenant-settings-data.interface';
 
 import { MemberPointsService } from '../../shoutouts/services/member-points.service';
 import { TenantMemberGuard } from '../../tenant-members/guards/tenant-members.guards';
+import {
+  InitializeTenantSettingsDto,
+  InitializeTenantWorkspaceDto,
+} from '../dto/initialize-tenant-settings.dto';
 import {
   AssignPointsDto,
   CreateCustomHolidayDto,

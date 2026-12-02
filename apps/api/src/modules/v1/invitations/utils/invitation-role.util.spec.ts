@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-
 import { validate } from 'class-validator';
 
 import { TenantMemberRole } from '../../../../common/enums/tenant-member.enum';
@@ -9,7 +8,10 @@ import { resolveInvitedMemberRole } from './invitation-role.util';
 
 const base = { firstName: 'A', lastName: 'B', email: 'a@b.com' };
 
-async function roleErrors(Dto: typeof CreateInvitationDto | typeof UpdateInvitationDto, role: string) {
+async function roleErrors(
+  Dto: typeof CreateInvitationDto | typeof UpdateInvitationDto,
+  role: string,
+) {
   const dto = Object.assign(new Dto(), { ...base, role });
   const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
   return errors.filter((e) => e.property === 'role');

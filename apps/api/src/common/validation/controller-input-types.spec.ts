@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 

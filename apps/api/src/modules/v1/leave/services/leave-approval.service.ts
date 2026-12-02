@@ -5,10 +5,10 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import type { QueryDeepPartialEntity } from 'typeorm';
 import { LeaveStatus } from 'src/common/enums';
 import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { relationsFromPaths } from 'src/common/utils/find-relations.util';
+import type { QueryDeepPartialEntity } from 'typeorm';
 
 import { ActivitiesService } from '../../activities/services/activities.service';
 import { LeaveBalanceService } from '../../leave-balance/leave-balance.service';
@@ -189,7 +189,10 @@ export class LeaveApprovalService {
     from: LeaveStatus,
     patch: QueryDeepPartialEntity<Leave>,
   ): Promise<void> {
-    const result = await this.leaveRepository.update({ id: leaveId, tenantId, status: from }, patch);
+    const result = await this.leaveRepository.update(
+      { id: leaveId, tenantId, status: from },
+      patch,
+    );
     if (!result.affected) {
       throw new ConflictException('Leave request has already been processed');
     }

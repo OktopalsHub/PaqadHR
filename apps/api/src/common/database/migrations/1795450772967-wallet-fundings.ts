@@ -101,6 +101,8 @@ export class WalletFundings1795450772967 implements MigrationInterface {
       );
     }
     await queryRunner.query(`DROP TABLE IF EXISTS "wallet_fundings";`);
-    await queryRunner.query(`DROP FUNCTION IF EXISTS enforce_wallet_funding_virtual_account_owner();`);
+    await queryRunner.query(
+      `DROP FUNCTION IF EXISTS enforce_wallet_funding_virtual_account_owner();`,
+    );
   }
 }

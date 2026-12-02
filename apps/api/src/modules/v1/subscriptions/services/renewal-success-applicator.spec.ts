@@ -35,7 +35,14 @@ function build() {
 
 describe('RenewalSuccessApplicator', () => {
   const payment = (amount: number) =>
-    ({ eventId: 'e', reference: 'r', tenantId: 't', amount, currency: 'USD', quantity: 1 }) as never;
+    ({
+      eventId: 'e',
+      reference: 'r',
+      tenantId: 't',
+      amount,
+      currency: 'USD',
+      quantity: 1,
+    }) as never;
 
   it('rejects a renewal whose settled amount does not match the price', async () => {
     const { applicator, transaction } = build();

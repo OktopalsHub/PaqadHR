@@ -18,13 +18,13 @@ import { Roles, TenantRoleGuard } from 'src/common/guards/tenant-member-role.gua
 import { TenantGuard } from 'src/common/guards/tenant.guard';
 import type { MemberContext } from 'src/common/interfaces';
 
+import { VerifyPasscodeDto } from '../../payment-method/dto/paymemt-security.dto';
 import {
   CreatePaymentMethodDto,
   PasscodeChangeDto,
   UpdatePaymentMethodDto,
 } from '../../payment-method/dto/payment-method.dto';
 import { ReviewPaymentMethodDto } from '../../payment-method/dto/review-payment-method.dto';
-import { VerifyPasscodeDto } from '../../payment-method/dto/paymemt-security.dto';
 import { PaymentMethodService } from '../../payment-method/services/payment-method.service';
 import { TenantMemberGuard } from '../../tenant-members/guards/tenant-members.guards';
 

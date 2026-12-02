@@ -10,12 +10,19 @@ export type MemberPointsDelta = {
   monthlyReceived?: number;
 };
 
-const COLUMNS: Record<keyof MemberPointsDelta, { property: string; column: string; param: string }> = {
+const COLUMNS: Record<
+  keyof MemberPointsDelta,
+  { property: string; column: string; param: string }
+> = {
   balance: { property: 'currentBalance', column: 'current_balance', param: 'dBalance' },
   earned: { property: 'totalEarned', column: 'total_earned', param: 'dEarned' },
   given: { property: 'totalGiven', column: 'total_given', param: 'dGiven' },
   monthlyGiven: { property: 'monthlyGiven', column: 'monthly_given', param: 'dMonthlyGiven' },
-  monthlyReceived: { property: 'monthlyReceived', column: 'monthly_received', param: 'dMonthlyReceived' },
+  monthlyReceived: {
+    property: 'monthlyReceived',
+    column: 'monthly_received',
+    param: 'dMonthlyReceived',
+  },
 };
 
 /**
