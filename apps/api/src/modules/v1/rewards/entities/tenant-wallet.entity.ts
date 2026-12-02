@@ -31,4 +31,7 @@ export class TenantWallet extends BaseEntity {
 
   @Column({ name: 'auto_topup_lease_expires_at', type: 'timestamp', nullable: true })
   autoTopupLeaseExpiresAt?: Date | null;
+
+  @Column({ name: 'auto_topup_reference', type: 'varchar', length: 160, nullable: true })
+  autoTopupReference?: string | null;
 }

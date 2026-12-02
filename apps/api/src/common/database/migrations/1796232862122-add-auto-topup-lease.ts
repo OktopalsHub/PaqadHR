@@ -7,7 +7,8 @@ export class AddAutoTopupLease1796232862122 implements MigrationInterface {
     await queryRunner.query(`
       ALTER TABLE tenant_wallets
         ADD COLUMN IF NOT EXISTS auto_topup_lease_id uuid,
-        ADD COLUMN IF NOT EXISTS auto_topup_lease_expires_at timestamp;
+        ADD COLUMN IF NOT EXISTS auto_topup_lease_expires_at timestamp,
+        ADD COLUMN IF NOT EXISTS auto_topup_reference varchar(160);
     `);
   }
 
@@ -15,7 +16,8 @@ export class AddAutoTopupLease1796232862122 implements MigrationInterface {
     await queryRunner.query(`
       ALTER TABLE tenant_wallets
         DROP COLUMN IF EXISTS auto_topup_lease_expires_at,
-        DROP COLUMN IF EXISTS auto_topup_lease_id;
+        DROP COLUMN IF EXISTS auto_topup_lease_id,
+        DROP COLUMN IF EXISTS auto_topup_reference;
     `);
   }
 }

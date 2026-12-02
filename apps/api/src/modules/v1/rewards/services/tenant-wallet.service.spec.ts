@@ -614,6 +614,7 @@ describe('TenantWalletTopupService', () => {
           autoTopupThreshold: 1000,
           autoTopupAmount: 5000,
           balanceAmount: 500,
+          autoTopupLeaseExpiresAt: new Date(Date.now() + 60_000),
         },
         leaseAvailable: false,
       });

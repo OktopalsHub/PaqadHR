@@ -361,38 +361,49 @@ export class TenantWalletTopupService {
    */
   async maybeAutoTopupAfterDebit(tenantId: string, actorMemberId: string): Promise<void> {
     const leaseId = randomUUID();
+    let leaseReference: string | undefined;
     const claimed = await this.dataSource.transaction(async (manager) => {
-      const result = await manager
-        .getRepository(TenantWallet)
-        .createQueryBuilder()
-        .update()
-        .set({
-          autoTopupLeaseId: leaseId,
-          autoTopupLeaseExpiresAt: new Date(Date.now() + 5 * 60_000),
-        })
-        .where('tenant_id = :tenantId', { tenantId })
-        .andWhere('auto_topup_enabled = true')
-        .andWhere('balance_amount <= auto_topup_threshold')
-        .andWhere(
-          '(auto_topup_lease_expires_at IS NULL OR auto_topup_lease_expires_at < CURRENT_TIMESTAMP)',
-        )
-        .execute();
-      return (result.affected ?? 0) > 0;
+      const repository = manager.getRepository(TenantWallet);
+      const wallet = await repository.findOne({
+        where: { tenantId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!wallet || !wallet.autoTopupEnabled) return false;
+      if (Number(wallet.balanceAmount) > Number(wallet.autoTopupThreshold)) return false;
+      if (wallet.autoTopupLeaseExpiresAt && wallet.autoTopupLeaseExpiresAt.getTime() >= Date.now())
+        return false;
+      leaseReference = wallet.autoTopupReference ?? `auto-topup-${tenantId}-${randomUUID()}`;
+      await repository.update(wallet.id, {
+        autoTopupLeaseId: leaseId,
+        autoTopupLeaseExpiresAt: new Date(Date.now() + 5 * 60_000),
+        autoTopupReference: leaseReference,
+      });
+      return true;
     });
     if (!claimed) return;
     try {
-      await this.autoTopupIfLow(tenantId, actorMemberId);
+      await this.autoTopupIfLow(tenantId, actorMemberId, leaseReference!);
     } finally {
-      await this.dataSource
-        .getRepository(TenantWallet)
-        .update(
-          { tenantId, autoTopupLeaseId: leaseId },
-          { autoTopupLeaseId: null, autoTopupLeaseExpiresAt: null },
-        );
+      const credited = await this.dataSource.getRepository(TenantWalletTransaction).findOne({
+        where: { reference: leaseReference },
+        select: { id: true, type: true },
+      });
+      await this.dataSource.getRepository(TenantWallet).update(
+        { tenantId, autoTopupLeaseId: leaseId },
+        {
+          autoTopupLeaseId: null,
+          autoTopupLeaseExpiresAt: null,
+          ...(credited?.type === 'DEPOSIT' ? { autoTopupReference: null } : {}),
+        },
+      );
     }
   }
 
-  private async autoTopupIfLow(tenantId: string, actorMemberId: string): Promise<void> {
+  private async autoTopupIfLow(
+    tenantId: string,
+    actorMemberId: string,
+    reference: string,
+  ): Promise<void> {
     const wallet = await this.dataSource
       .getRepository(TenantWallet)
       .findOneOrFail({ where: { tenantId } });
@@ -416,15 +427,12 @@ export class TenantWalletTopupService {
       return;
     }
 
-    const chargeReference =
-      walletProvider === PaymentProvider.MONNIFY || walletProvider === PaymentProvider.BACHS
-        ? buildWalletTopupOrderRef(walletProvider, tenantId)
-        : `auto-topup-${randomUUID()}`;
-
     await this.chargeAndCredit(
       tenantId,
       Number(wallet.autoTopupAmount),
-      chargeReference,
+      walletProvider === PaymentProvider.MONNIFY || walletProvider === PaymentProvider.BACHS
+        ? buildWalletTopupOrderRef(walletProvider, tenantId)
+        : reference,
       `Automatic replenishment of rewards wallet (balance below ${wallet.autoTopupThreshold})`,
       undefined,
       'member',
