@@ -356,9 +356,8 @@ export class TenantWalletTopupService {
   }
 
   /**
-   * Replenish a low wallet once. A transaction-scoped advisory lock keeps two debits that land
-   * together from each charging the saved card; the balance is re-read after the lock, so the
-   * second caller sees the first top-up and stops.
+   * Replenish a low wallet once. A short database lease claims the work so the provider charge
+   * runs without holding a database connection; concurrent callers skip an active lease.
    */
   async maybeAutoTopupAfterDebit(tenantId: string, actorMemberId: string): Promise<void> {
     const leaseId = randomUUID();
