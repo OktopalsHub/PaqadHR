@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { LeaveStatus } from 'src/common/enums';
+import type { EntityManager } from 'typeorm';
 
 import { LeaveBalanceService } from '../../leave-balance/leave-balance.service';
 import type { Leave } from '../entities/leave.entity';
@@ -36,6 +37,7 @@ export class LeaveBalanceUpdateService {
     oldDuration: number,
     newDuration: number,
     leaveStatus: LeaveStatus,
+    manager?: EntityManager,
   ) {
     return this.leaveBalanceService.updateBalanceForModifiedLeave(
       tenantId,
@@ -45,6 +47,7 @@ export class LeaveBalanceUpdateService {
       oldDuration,
       newDuration,
       leaveStatus,
+      manager,
     );
   }
 
@@ -54,10 +57,12 @@ export class LeaveBalanceUpdateService {
     nextLeaveTypeId: string,
     nextStartDate: Date,
     nextDuration: number,
+    manager?: EntityManager,
   ) {
     await this.leaveBalanceService.applyLeaveImpact(
       { ...existing, status: LeaveStatus.CANCELLED } as Leave,
       LeaveStatus.PENDING,
+      manager,
     );
     await this.leaveBalanceService.applyLeaveImpact(
       {
@@ -68,6 +73,7 @@ export class LeaveBalanceUpdateService {
         status: LeaveStatus.PENDING,
       } as Leave,
       null,
+      manager,
     );
   }
 }

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 
 import { LeaveBalance } from './entities/leave-balance.entity';
 
@@ -17,8 +17,13 @@ export class LeaveBalanceRepository extends Repository<LeaveBalance> {
     );
   }
   /** Atomic used/remaining update. Returns false when a reservation exceeds what is left. */
-  async adjustUsedDays(balanceId: string, delta: number): Promise<boolean> {
-    const result = await this.leaveBalanceRepository
+  async adjustUsedDays(
+    balanceId: string,
+    delta: number,
+    manager?: EntityManager,
+  ): Promise<boolean> {
+    const repository = manager?.getRepository(LeaveBalance) ?? this.leaveBalanceRepository;
+    const result = await repository
       .createQueryBuilder()
       .update(LeaveBalance)
       .set({
@@ -32,14 +37,17 @@ export class LeaveBalanceRepository extends Repository<LeaveBalance> {
     return (result.affected ?? 0) > 0;
   }
 
-  async findByCriteria(criteria: {
-    tenantId: string;
-    memberId: string;
-    leaveTypeId: string;
-    year: number;
-  }): Promise<LeaveBalance | null> {
+  async findByCriteria(
+    criteria: {
+      tenantId: string;
+      memberId: string;
+      leaveTypeId: string;
+      year: number;
+    },
+    manager?: EntityManager,
+  ): Promise<LeaveBalance | null> {
     const { tenantId, memberId, leaveTypeId, year } = criteria;
-    return this.leaveBalanceRepository.findOne({
+    return (manager?.getRepository(LeaveBalance) ?? this.leaveBalanceRepository).findOne({
       where: {
         tenantId,
         memberId,

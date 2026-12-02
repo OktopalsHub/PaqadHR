@@ -5,10 +5,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { RateLimitService } from 'src/common/services/rate-limit.service';
 import { PasswordService, StringUtility, logOtpForLocalDevelopment } from 'src/common/utils';
-import { In, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 
 import { ZeptomailEmailService } from '../../notifications/services/zeptomail-email.service';
-import type { User } from '../../users/entities/user.entity';
+import { User } from '../../users/entities/user.entity';
 import { UserRepository } from '../../users/repositories/users.repository';
 import { Verification } from '../entities/verification.entity';
 
@@ -25,6 +25,7 @@ export class AuthEmailVerificationService {
     private readonly rateLimitService: RateLimitService,
     private readonly zeptomailEmailService: ZeptomailEmailService,
     private readonly productAnalytics: ProductAnalyticsService,
+    private readonly dataSource: DataSource,
   ) {}
 
   private emailVerificationIdentifier(userId: string): string {
@@ -124,12 +125,21 @@ export class AuthEmailVerificationService {
       );
       throw new UnauthorizedException('Invalid or expired verification code');
     }
-    await this.userRepository.update(user.id, { emailVerified: true });
-    user.emailVerified = true;
-    await this.verificationRepository.delete(verification.id);
+    const verifiedUser = await this.dataSource.transaction(async (manager) => {
+      const lockedUser = await manager.getRepository(User).findOne({
+        where: { id: user.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!lockedUser || lockedUser.emailVerified)
+        throw new UnauthorizedException('Invalid or expired verification code');
+      await manager.getRepository(User).update(lockedUser.id, { emailVerified: true });
+      lockedUser.emailVerified = true;
+      await manager.getRepository(Verification).delete(verification.id);
+      return lockedUser;
+    });
     await this.rateLimitService.clearLockout(lockKey);
-    this.productAnalytics.capture(user.id, 'email_verified', { userId: user.id });
-    this.productAnalytics.identify(user.id, { userId: user.id });
-    return user;
+    this.productAnalytics.capture(verifiedUser.id, 'email_verified', { userId: verifiedUser.id });
+    this.productAnalytics.identify(verifiedUser.id, { userId: verifiedUser.id });
+    return verifiedUser;
   }
 }

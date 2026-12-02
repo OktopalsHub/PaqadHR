@@ -1,15 +1,11 @@
-import {
-  BadRequestException,
-  UnauthorizedException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { RateLimitService } from 'src/common/services/rate-limit.service';
 import { PasswordService, sha256Hex } from 'src/common/utils';
-import { In } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 
 import { UserRole } from '../../../common/enums';
 import { AuditLogsService } from '../audit-logs/services/audit-logs.service';
@@ -17,7 +13,7 @@ import { InvitationsService } from '../invitations/invitations.service';
 import { ZeptomailEmailService } from '../notifications/services/zeptomail-email.service';
 import { TenantMembersService } from '../tenant-members/tenant-members.service';
 import { TenantsService } from '../tenants/tenants.service';
-import type { User } from '../users/entities/user.entity';
+import { User } from '../users/entities/user.entity';
 import { UserRepository } from '../users/repositories/users.repository';
 import { AuthService } from './auth.service';
 import { OTP_PURPOSES } from './dto/otp.dto';
@@ -60,6 +56,7 @@ describe('AuthService', () => {
   beforeEach(async () => {
     const mockUserRepository = {
       findUserByEmail: jest.fn(),
+      findOne: jest.fn(),
       findUser: jest.fn(),
       insertUser: jest.fn(),
       update: jest.fn(),
@@ -105,6 +102,24 @@ describe('AuthService', () => {
       save: jest.fn(),
       findOne: jest.fn(),
       delete: jest.fn(),
+    };
+    const mockDataSource = {
+      transaction: jest.fn(async (callback: (manager: unknown) => unknown) =>
+        callback({
+          getRepository: (entity: typeof User | typeof Account | typeof Verification) => {
+            if (entity === User)
+              return {
+                findOne: async () => {
+                  const latest = mockUserRepository.findUserByEmail.mock.results.at(-1)?.value;
+                  return latest ? await latest : null;
+                },
+                update: mockUserRepository.update,
+              };
+            if (entity === Account) return accountRepository;
+            return mockVerificationRepository;
+          },
+        }),
+      ),
     };
     const mockInvitationsService = {
       acceptInvitation: jest.fn(),
@@ -158,6 +173,7 @@ describe('AuthService', () => {
           provide: ProductAnalyticsService,
           useValue: { capture: jest.fn(), identify: jest.fn(), buildDistinctId: jest.fn() },
         },
+        { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();
     authService = module.get<AuthService>(AuthService);
@@ -917,6 +933,7 @@ describe('AuthService', () => {
             provide: ProductAnalyticsService,
             useValue: { capture: jest.fn(), identify: jest.fn(), buildDistinctId: jest.fn() },
           },
+          { provide: DataSource, useValue: { transaction: jest.fn() } },
         ],
       }).compile();
 

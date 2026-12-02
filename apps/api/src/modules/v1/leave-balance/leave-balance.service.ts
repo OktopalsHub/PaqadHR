@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { LeaveStatus } from 'src/common/enums';
+import type { EntityManager } from 'typeorm';
 
 import { ActivitiesService } from '../activities/services/activities.service';
 import type { Leave } from '../leave/entities/leave.entity';
@@ -186,8 +187,12 @@ export class LeaveBalanceService {
     });
   }
 
-  async applyLeaveImpact(leave: Leave, previousStatus: LeaveStatus | null) {
-    return this.leaveBalanceAccrualService.applyLeaveImpact(leave, previousStatus);
+  async applyLeaveImpact(
+    leave: Leave,
+    previousStatus: LeaveStatus | null,
+    manager?: EntityManager,
+  ) {
+    return this.leaveBalanceAccrualService.applyLeaveImpact(leave, previousStatus, manager);
   }
 
   async updateBalanceForModifiedLeave(
@@ -198,6 +203,7 @@ export class LeaveBalanceService {
     oldDuration: number,
     newDuration: number,
     leaveStatus: LeaveStatus,
+    manager?: EntityManager,
   ) {
     return this.leaveBalanceAccrualService.updateBalanceForModifiedLeave(
       tenantId,
@@ -207,6 +213,7 @@ export class LeaveBalanceService {
       oldDuration,
       newDuration,
       leaveStatus,
+      manager,
     );
   }
 

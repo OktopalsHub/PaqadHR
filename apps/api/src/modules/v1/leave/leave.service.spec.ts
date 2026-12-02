@@ -30,12 +30,18 @@ describe('LeaveService', () => {
       releaseAndReserve: jest.fn().mockResolvedValue(undefined),
       adjustPendingOrApprovedDuration: jest.fn().mockResolvedValue(undefined),
     };
+    const dataSource = {
+      transaction: jest.fn(async (callback: (manager: unknown) => unknown) =>
+        callback({ getRepository: () => leaveRepository }),
+      ),
+    };
     const service = new LeaveService(
       leaveRepository as never,
       {} as never,
       {} as never,
       leaveBalanceUpdateService as never,
       {} as never,
+      dataSource as never,
     );
     const checkLeaveBalance = jest
       .spyOn(service, 'checkLeaveBalance')

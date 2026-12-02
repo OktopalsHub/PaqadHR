@@ -17,12 +17,12 @@ import type { IInvitationResponseDto } from 'src/common/interfaces/iinvitation-r
 import { ProductAnalyticsService } from 'src/common/observability/product-analytics.service';
 import { GeoLocationHelper, PasswordService, StringUtility } from 'src/common/utils';
 import type { GeoRequestContext } from 'src/common/utils/geo-location.util';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 
 import { AuditLogsService } from '../../audit-logs/services/audit-logs.service';
 import { InvitationsService } from '../../invitations/invitations.service';
 import { TenantMembersService } from '../../tenant-members/tenant-members.service';
-import type { User } from '../../users/entities/user.entity';
+import { User } from '../../users/entities/user.entity';
 import {
   buildUserConsentMetadata,
   type UserMetadata,
@@ -55,6 +55,7 @@ export class AuthCredentialService {
     private readonly tenantMembersService: TenantMembersService,
     private readonly auditLogsService: AuditLogsService,
     private readonly productAnalytics: ProductAnalyticsService,
+    private readonly dataSource: DataSource,
   ) {}
 
   private async enqueueLoginFailed(
@@ -188,24 +189,34 @@ export class AuthCredentialService {
   }
 
   private async resolveExistingUserOnRegister(user: User, password: string): Promise<User> {
-    if (!user.isActive) throw new UnauthorizedException('User account is inactive');
     const newHashedPassword = await PasswordService.hashPassword(password);
-    const credentialAccount = await this.accountRepository.findOne({
-      where: { userId: user.id, providerId: 'credential' },
+    const updatedUser = await this.dataSource.transaction(async (manager) => {
+      const lockedUser = await manager.getRepository(User).findOne({
+        where: { id: user.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!lockedUser?.isActive) throw new UnauthorizedException('User account is inactive');
+      if (lockedUser.emailVerified)
+        throw new UnprocessableEntityException('This email is already registered. Please sign in.');
+      const credentialAccount = await manager.getRepository(Account).findOne({
+        where: { userId: lockedUser.id, providerId: 'credential' },
+      });
+      await manager.getRepository(Account).save(
+        credentialAccount
+          ? Object.assign(credentialAccount, { password: newHashedPassword })
+          : manager.getRepository(Account).create({
+              userId: lockedUser.id,
+              providerId: 'credential',
+              password: newHashedPassword,
+            }),
+      );
+      await manager.getRepository(User).update(lockedUser.id, { password: newHashedPassword });
+      lockedUser.password = newHashedPassword;
+      return lockedUser;
     });
-    await this.accountRepository.save(
-      credentialAccount
-        ? Object.assign(credentialAccount, { password: newHashedPassword })
-        : this.accountRepository.create({
-            userId: user.id,
-            providerId: 'credential',
-            password: newHashedPassword,
-          }),
-    );
-    await this.userRepository.update(user.id, { password: newHashedPassword });
     await this.sessionService.logout(user.id);
     await this.emailVerificationService.purgeUserVerifications(user.id);
-    return user;
+    return updatedUser;
   }
 
   private async processInviteToken(

@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { LeaveStatus } from 'src/common/enums';
+import type { EntityManager } from 'typeorm';
 
 import { LeavePolicyService } from '../leave-policy/leave-policy.service';
 import type { Leave } from '../leave/entities/leave.entity';
@@ -182,19 +183,30 @@ export class LeaveBalanceAccrualService {
    * reject/delete pending and cancel approved release days.
    * Pass previousStatus=null for a newly created pending leave.
    */
-  async applyLeaveImpact(leave: Leave, previousStatus: LeaveStatus | null) {
-    const balance = await this.leaveBalanceRepository.findByCriteria({
-      tenantId: leave.tenantId,
-      memberId: leave.requestedBy,
-      leaveTypeId: leave.leaveTypeId,
-      year: new Date(leave.startDate).getFullYear(),
-    });
+  async applyLeaveImpact(
+    leave: Leave,
+    previousStatus: LeaveStatus | null,
+    manager?: EntityManager,
+  ) {
+    const balance = await this.leaveBalanceRepository.findByCriteria(
+      {
+        tenantId: leave.tenantId,
+        memberId: leave.requestedBy,
+        leaveTypeId: leave.leaveTypeId,
+        year: new Date(leave.startDate).getFullYear(),
+      },
+      manager,
+    );
     if (!balance) {
       throw new NotFoundException('Leave balance not found');
     }
     const usedDaysChange = leaveBalanceUsedDaysChange(previousStatus, leave.status, leave.duration);
     if (usedDaysChange !== 0) {
-      const applied = await this.leaveBalanceRepository.adjustUsedDays(balance.id, usedDaysChange);
+      const applied = await this.leaveBalanceRepository.adjustUsedDays(
+        balance.id,
+        usedDaysChange,
+        manager,
+      );
       if (!applied) {
         throw new BadRequestException('Insufficient leave balance');
       }
@@ -209,6 +221,7 @@ export class LeaveBalanceAccrualService {
     oldDuration: number,
     newDuration: number,
     leaveStatus: LeaveStatus,
+    manager?: EntityManager,
   ) {
     if (leaveStatus !== LeaveStatus.APPROVED && leaveStatus !== LeaveStatus.PENDING) {
       return;
@@ -217,16 +230,23 @@ export class LeaveBalanceAccrualService {
     if (durationDifference === 0) {
       return;
     }
-    const balance = await this.leaveBalanceRepository.findByCriteria({
-      tenantId,
-      memberId,
-      leaveTypeId,
-      year,
-    });
+    const balance = await this.leaveBalanceRepository.findByCriteria(
+      {
+        tenantId,
+        memberId,
+        leaveTypeId,
+        year,
+      },
+      manager,
+    );
     if (!balance) {
       throw new NotFoundException('Leave balance not found');
     }
-    const applied = await this.leaveBalanceRepository.adjustUsedDays(balance.id, durationDifference);
+    const applied = await this.leaveBalanceRepository.adjustUsedDays(
+      balance.id,
+      durationDifference,
+      manager,
+    );
     if (!applied) {
       throw new BadRequestException('Insufficient leave balance');
     }

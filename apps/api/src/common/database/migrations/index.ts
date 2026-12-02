@@ -84,3 +84,4 @@ export * from './1795450775212-wallet-operations';
 export * from './1795450775956-wallet-provider-webhook-events';
 export * from './1795452665132-rate-limit-counters';
 export * from './1795452666681-rate-limit-lockouts';
+export * from './1796232862122-add-auto-topup-lease';

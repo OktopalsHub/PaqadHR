@@ -25,4 +25,10 @@ export class TenantWallet extends BaseEntity {
 
   @Column({ name: 'auto_topup_amount', type: 'numeric', precision: 14, scale: 2, default: 0 })
   autoTopupAmount: number;
+
+  @Column({ name: 'auto_topup_lease_id', type: 'uuid', nullable: true })
+  autoTopupLeaseId?: string | null;
+
+  @Column({ name: 'auto_topup_lease_expires_at', type: 'timestamp', nullable: true })
+  autoTopupLeaseExpiresAt?: Date | null;
 }

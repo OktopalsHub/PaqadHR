@@ -361,14 +361,36 @@ export class TenantWalletTopupService {
    * second caller sees the first top-up and stops.
    */
   async maybeAutoTopupAfterDebit(tenantId: string, actorMemberId: string): Promise<void> {
-    await this.dataSource.transaction(async (lockManager) => {
-      const [row] = await lockManager.query<{ locked: boolean }[]>(
-        'SELECT pg_try_advisory_xact_lock(hashtext($1)) AS locked',
-        [`wallet-auto-topup:${tenantId}`],
-      );
-      if (!row?.locked) return;
-      await this.autoTopupIfLow(tenantId, actorMemberId);
+    const leaseId = randomUUID();
+    const claimed = await this.dataSource.transaction(async (manager) => {
+      const result = await manager
+        .getRepository(TenantWallet)
+        .createQueryBuilder()
+        .update()
+        .set({
+          autoTopupLeaseId: leaseId,
+          autoTopupLeaseExpiresAt: new Date(Date.now() + 5 * 60_000),
+        })
+        .where('tenant_id = :tenantId', { tenantId })
+        .andWhere('auto_topup_enabled = true')
+        .andWhere('balance_amount <= auto_topup_threshold')
+        .andWhere(
+          '(auto_topup_lease_expires_at IS NULL OR auto_topup_lease_expires_at < CURRENT_TIMESTAMP)',
+        )
+        .execute();
+      return (result.affected ?? 0) > 0;
     });
+    if (!claimed) return;
+    try {
+      await this.autoTopupIfLow(tenantId, actorMemberId);
+    } finally {
+      await this.dataSource
+        .getRepository(TenantWallet)
+        .update(
+          { tenantId, autoTopupLeaseId: leaseId },
+          { autoTopupLeaseId: null, autoTopupLeaseExpiresAt: null },
+        );
+    }
   }
 
   private async autoTopupIfLow(tenantId: string, actorMemberId: string): Promise<void> {

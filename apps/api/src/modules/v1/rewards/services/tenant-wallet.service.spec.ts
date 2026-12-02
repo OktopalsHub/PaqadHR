@@ -27,6 +27,7 @@ describe('TenantWalletService', () => {
   function createWalletService(overrides?: {
     wallet?: Record<string, unknown>;
     debitUpdateAffected?: number;
+    leaseAvailable?: boolean;
   }) {
     const wallet = {
       id: 'wallet-1',
@@ -56,6 +57,9 @@ describe('TenantWalletService', () => {
       findOneOrFail: jest.fn().mockResolvedValue(wallet),
       create: jest.fn((data) => data),
       save: jest.fn(async (w) => w),
+      update: jest
+        .fn()
+        .mockResolvedValue({ affected: overrides?.leaseAvailable === false ? 0 : 1 }),
       createQueryBuilder: jest.fn().mockReturnValue({
         update: jest.fn().mockReturnThis(),
         set: jest.fn().mockReturnThis(),
@@ -305,6 +309,7 @@ describe('TenantWalletTopupService', () => {
     tenantCountryCode?: string;
     walletCurrency?: string;
     lockAvailable?: boolean;
+    leaseAvailable?: boolean;
   }) {
     const lockAvailable = overrides?.lockAvailable ?? true;
     const wallet = {
@@ -329,11 +334,17 @@ describe('TenantWalletTopupService', () => {
       findOneOrFail: jest.fn().mockResolvedValue(wallet),
       create: jest.fn((data) => data),
       save: jest.fn(async (w) => w),
+      update: jest
+        .fn()
+        .mockResolvedValue({ affected: overrides?.leaseAvailable === false ? 0 : 1 }),
       createQueryBuilder: jest.fn().mockReturnValue({
         update: jest.fn().mockReturnThis(),
         set: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
-        execute: jest.fn().mockResolvedValue({ affected: 1 }),
+        andWhere: jest.fn().mockReturnThis(),
+        execute: jest
+          .fn()
+          .mockResolvedValue({ affected: overrides?.leaseAvailable === false ? 0 : 1 }),
         setLock: jest.fn().mockReturnThis(),
         getOneOrFail: jest.fn().mockResolvedValue(wallet),
       }),
@@ -604,7 +615,7 @@ describe('TenantWalletTopupService', () => {
           autoTopupAmount: 5000,
           balanceAmount: 500,
         },
-        lockAvailable: false,
+        leaseAvailable: false,
       });
 
       await topupService.maybeAutoTopupAfterDebit(tenantId, actorMemberId);

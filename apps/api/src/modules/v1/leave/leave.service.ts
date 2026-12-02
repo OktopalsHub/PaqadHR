@@ -4,14 +4,14 @@ import { DateTimeHelper } from 'src/common/helpers';
 import type { IPaginationOption } from 'src/common/interfaces/pagination.interface';
 import { relationsFromPaths } from 'src/common/utils/find-relations.util';
 import { getPaginationSummary, normalizePaginationLimit } from 'src/common/utils/pagination.util';
-import { In, LessThanOrEqual, MoreThanOrEqual, type FindOptionsWhere } from 'typeorm';
+import { DataSource, In, LessThanOrEqual, MoreThanOrEqual, type FindOptionsWhere } from 'typeorm';
 
 import { TenantSettingsService } from '../tenant-settings/services/tenant-settings.service';
 import type { CreateLeaveDto } from './dto/create-leave.dto';
 import { LeaveMemberMapper } from './dto/leave-member-response.dto';
 import type { LeaveResponseDto } from './dto/leave-response.dto';
 import type { UpdateLeaveDto } from './dto/update-leave.dto';
-import type { Leave } from './entities/leave.entity';
+import { Leave } from './entities/leave.entity';
 import { LeaveRepository } from './leave.repository';
 import { LeaveApprovalService } from './services/leave-approval.service';
 import { LeaveBalanceUpdateService } from './services/leave-balance-update.service';
@@ -25,6 +25,7 @@ export class LeaveService {
     private readonly leaveApprovalService: LeaveApprovalService,
     private readonly leaveBalanceUpdateService: LeaveBalanceUpdateService,
     private readonly tenantSettingsService: TenantSettingsService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async createLeave(tenantId: string, memberId: string, dto: CreateLeaveDto) {
@@ -279,35 +280,38 @@ export class LeaveService {
       );
     }
 
-    const result = await this.leaveRepository.update(
-      { id: existing.id, tenantId, status: LeaveStatus.PENDING },
-      { ...dto, duration },
-    );
-    if (!result.affected) {
-      throw new ForbiddenException('You can only modify pending leave requests');
-    }
-
-    if (existing.requestedBy && (dto.startDate || dto.endDate || dto.leaveTypeId)) {
-      if (sameBalanceBucket) {
-        await this.leaveBalanceUpdateService.adjustPendingOrApprovedDuration(
-          tenantId,
-          existing.requestedBy,
-          existing.leaveTypeId,
-          oldYear,
-          oldDuration,
-          duration,
-          LeaveStatus.PENDING,
-        );
-      } else {
-        await this.leaveBalanceUpdateService.releaseAndReserve(
-          tenantId,
-          existing,
-          nextLeaveTypeId,
-          nextStartDate,
-          duration,
-        );
+    await this.dataSource.transaction(async (manager) => {
+      const result = await manager
+        .getRepository(Leave)
+        .update({ id: existing.id, tenantId, status: LeaveStatus.PENDING }, { ...dto, duration });
+      if (!result.affected) {
+        throw new ForbiddenException('You can only modify pending leave requests');
       }
-    }
+
+      if (existing.requestedBy && (dto.startDate || dto.endDate || dto.leaveTypeId)) {
+        if (sameBalanceBucket) {
+          await this.leaveBalanceUpdateService.adjustPendingOrApprovedDuration(
+            tenantId,
+            existing.requestedBy,
+            existing.leaveTypeId,
+            oldYear,
+            oldDuration,
+            duration,
+            LeaveStatus.PENDING,
+            manager,
+          );
+        } else {
+          await this.leaveBalanceUpdateService.releaseAndReserve(
+            tenantId,
+            existing,
+            nextLeaveTypeId,
+            nextStartDate,
+            duration,
+            manager,
+          );
+        }
+      }
+    });
 
     return this.getLeave(tenantId, leaveId);
   }
