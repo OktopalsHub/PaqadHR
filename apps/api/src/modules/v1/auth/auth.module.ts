@@ -26,6 +26,12 @@ import { AuthSessionCleanupService } from './services/auth-session-cleanup.servi
 import { AuthSessionService } from './services/auth-session.service';
 import { GoogleStrategy, JwtStrategy, LocalStrategy } from './strategies';
 
+const googleOAuthConfigured = Boolean(
+  ENVIRONMENT.GOOGLE.CLIENT_ID &&
+  ENVIRONMENT.GOOGLE.CLIENT_SECRET &&
+  ENVIRONMENT.GOOGLE.CALLBACK_URL,
+);
+
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),
@@ -55,7 +61,7 @@ import { GoogleStrategy, JwtStrategy, LocalStrategy } from './strategies';
     UserRepository,
     JwtStrategy,
     LocalStrategy,
-    GoogleStrategy,
+    ...(googleOAuthConfigured ? [GoogleStrategy] : []),
     GoogleAuthGuard,
   ],
   exports: [
