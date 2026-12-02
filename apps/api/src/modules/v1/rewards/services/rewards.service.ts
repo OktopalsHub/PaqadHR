@@ -70,7 +70,7 @@ export class RewardsService {
     );
     if (legacy.length === 0) return;
     const rows = await repository.find({ where: { id: In(legacy.map((row) => row.id)) } });
-    for (const row of rows) await repository.update(row.id, { voucher: row.voucher });
+    await repository.save(rows);
   }
   async getAllClaims(tenantId: string) {
     return this.dataSource.getRepository(RewardRedemption).find({
