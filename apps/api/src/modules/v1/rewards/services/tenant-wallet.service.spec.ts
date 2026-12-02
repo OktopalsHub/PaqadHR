@@ -607,6 +607,43 @@ describe('TenantWalletTopupService', () => {
   }
 
   describe('maybeAutoTopupAfterDebit', () => {
+    it('charges the provider only once when two debits trigger auto-topup concurrently', async () => {
+      let releaseCharge!: () => void;
+      let resolveChargeStarted!: () => void;
+      const chargeStarted = new Promise<void>((resolve) => {
+        resolveChargeStarted = resolve;
+      });
+      const { topupService, nombaApi, walletRepo } = createTopupService({
+        wallet: {
+          autoTopupEnabled: true,
+          autoTopupThreshold: 1000,
+          autoTopupAmount: 5000,
+          balanceAmount: 500,
+        },
+        nombaCharge: jest.fn(
+          () =>
+            new Promise((resolveCharge) => {
+              resolveChargeStarted();
+              releaseCharge = () => resolveCharge({ orderReference: 'order-1' });
+            }),
+        ),
+      });
+      const wallet = await walletRepo.findOne();
+
+      walletRepo.update.mockImplementation(async (_id, changes) => {
+        Object.assign(wallet, changes);
+        return { affected: 1 };
+      });
+
+      const first = topupService.maybeAutoTopupAfterDebit(tenantId, actorMemberId);
+      await chargeStarted;
+      const second = topupService.maybeAutoTopupAfterDebit(tenantId, actorMemberId);
+      releaseCharge();
+      await Promise.all([first, second]);
+
+      expect(nombaApi.chargeTokenizedCard).toHaveBeenCalledTimes(1);
+    });
+
     it('does nothing when another auto top-up for the tenant holds the lock', async () => {
       const { topupService, nombaApi } = createTopupService({
         wallet: {
